@@ -3,13 +3,18 @@ package com.bibliotheque.bibesta.service;
 import com.bibliotheque.bibesta.exception.BusinessException;
 import com.bibliotheque.bibesta.exception.ResourceNotFoundException;
 import com.bibliotheque.bibesta.model.Emprunt.Statut;
+import com.bibliotheque.bibesta.model.Exemplaire.StatutDisponibilite;
 import com.bibliotheque.bibesta.model.Livre;
 import com.bibliotheque.bibesta.repository.EmpruntRepository;
+import com.bibliotheque.bibesta.repository.ExemplaireRepository;
 import com.bibliotheque.bibesta.repository.LivreRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -18,12 +23,38 @@ public class LivreService {
 
     private final LivreRepository livreRepository;
     private final EmpruntRepository empruntRepository;
+    private final ExemplaireRepository exemplaireRepository;
 
     @Autowired
     public LivreService(LivreRepository livreRepository,
-            EmpruntRepository empruntRepository) {
+            EmpruntRepository empruntRepository,
+            ExemplaireRepository exemplaireRepository) {
         this.livreRepository = livreRepository;
         this.empruntRepository = empruntRepository;
+        this.exemplaireRepository = exemplaireRepository;
+    }
+
+    /**
+     * Nombre d'exemplaires DISPONIBLES pour les livres demandés, en une seule
+     * requête agrégée (évite le N+1 quand les contrôleurs construisent les
+     * LivreResponse).
+     *
+     * @param livreIds identifiants des livres à compter (généralement ceux de la
+     *                 page courante)
+     * @return map livreId → nombre d'exemplaires disponibles (livres absents = 0)
+     */
+    public Map<Integer, Long> compterExemplairesDisponiblesParLivre(
+            Collection<Integer> livreIds) {
+        if (livreIds == null || livreIds.isEmpty()) {
+            return Map.of();
+        }
+        return exemplaireRepository
+                .countDisponiblesParLivreIds(livreIds, StatutDisponibilite.DISPONIBLE)
+                .stream()
+                .collect(Collectors.toMap(
+                        ligne -> ((Number) ligne[0]).intValue(),
+                        ligne -> ((Number) ligne[1]).longValue(),
+                        Long::sum));
     }
 
     /**

@@ -97,7 +97,7 @@ public class EmpruntController {
     // Crée un nouvel emprunt
     @PostMapping
     @PreAuthorize("hasRole('BIBLIOTHECAIRE')")
-    public ResponseEntity<?> creerEmprunt(
+    public ResponseEntity<EmpruntResponse> creerEmprunt(
             @Valid @RequestBody EmpruntRequest request) {
         Emprunt emprunt = empruntService.creerEmprunt(
                 request.utilisateurId(),

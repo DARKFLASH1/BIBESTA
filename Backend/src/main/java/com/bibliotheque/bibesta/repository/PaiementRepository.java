@@ -2,6 +2,8 @@ package com.bibliotheque.bibesta.repository;
 
 import com.bibliotheque.bibesta.model.Paiement;
 import com.bibliotheque.bibesta.model.Paiement.Statut;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
@@ -25,6 +27,30 @@ public interface PaiementRepository extends JpaRepository<Paiement, Integer> {
             "amende.emprunt.exemplaire",
             "amende.emprunt.exemplaire.livre"})
     List<Paiement> findAll();
+
+    // P2.3 : liste paginée. Toutes les branches du graphe sont *ToOne et la FK
+    // opposée (abonnement/amende) est nullable → LEFT JOIN, 0 ligne dupliquée,
+    // donc LIMIT/OFFSET reste exact côté SQL.
+    @Override
+    @EntityGraph(attributePaths = {
+            "abonnement",
+            "abonnement.utilisateur",
+            "amende",
+            "amende.emprunt",
+            "amende.emprunt.utilisateur",
+            "amende.emprunt.exemplaire",
+            "amende.emprunt.exemplaire.livre"})
+    Page<Paiement> findAll(Pageable pageable);
+
+    @EntityGraph(attributePaths = {
+            "abonnement",
+            "abonnement.utilisateur",
+            "amende",
+            "amende.emprunt",
+            "amende.emprunt.utilisateur",
+            "amende.emprunt.exemplaire",
+            "amende.emprunt.exemplaire.livre"})
+    Page<Paiement> findByStatut(Statut statut, Pageable pageable);
 
     @Override
     @EntityGraph(attributePaths = {

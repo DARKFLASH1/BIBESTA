@@ -45,8 +45,17 @@ public class HistoriqueService {
 
     // Historique par type
     public List<Historique> findByType(String type) {
+        // Le paramètre d'entrée reste une String (chemin d'URL) mais l'entité
+        // Historique.type est un enum : la conversion doit être explicite, sinon
+        // Hibernate lève QueryArgumentException (binding String → enum).
+        Historique.Type typeEnum;
+        try {
+            typeEnum = Historique.Type.valueOf(type);
+        } catch (IllegalArgumentException | NullPointerException e) {
+            throw new BusinessException("Type d'historique inconnu : " + type);
+        }
         return historiqueRepository
-                .findByTypeOrderByDateMouvementDesc(type);
+                .findByTypeOrderByDateMouvementDesc(typeEnum);
     }
 
     // ENREGISTRER UN MOUVEMENT

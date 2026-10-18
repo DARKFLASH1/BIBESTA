@@ -38,7 +38,9 @@ public class StatistiqueService {
 
         return new StatistiqueResponse(
                 // Livres & exemplaires
-                livreRepository.findByActifTrue().size(),
+                // COUNT en base (1 requête) au lieu de charger tous les livres
+                // en mémoire pour appeler .size().
+                livreRepository.countByActifTrue(),
                 exemplaireRepository.count(),
                 exemplaireRepository.countByStatutDisponibilite(StatutDisponibilite.DISPONIBLE),
                 exemplaireRepository.countByStatutDisponibilite(StatutDisponibilite.EMPRUNTE),

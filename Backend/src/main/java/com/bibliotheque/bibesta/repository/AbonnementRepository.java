@@ -2,6 +2,8 @@ package com.bibliotheque.bibesta.repository;
 
 import com.bibliotheque.bibesta.model.Abonnement;
 import com.bibliotheque.bibesta.model.Abonnement.StatutPaiement;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.stereotype.Repository;
@@ -16,6 +18,14 @@ public interface AbonnementRepository extends JpaRepository<Abonnement, Integer>
     // (frontend : a.utilisateur.nom / a.utilisateur.prenom).
     @EntityGraph(attributePaths = "utilisateur")
     List<Abonnement> findAll();
+
+    // P2.3 : liste paginée — graphe *ToOne (pagination SQL sûre).
+    @Override
+    @EntityGraph(attributePaths = "utilisateur")
+    Page<Abonnement> findAll(Pageable pageable);
+
+    @EntityGraph(attributePaths = "utilisateur")
+    Page<Abonnement> findByUtilisateurId(Integer utilisateurId, Pageable pageable);
 
     @Override
     @EntityGraph(attributePaths = "utilisateur")

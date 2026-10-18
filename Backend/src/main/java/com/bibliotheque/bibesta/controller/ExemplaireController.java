@@ -1,8 +1,12 @@
 package com.bibliotheque.bibesta.controller;
 
+import com.bibliotheque.bibesta.dto.Mapper;
+import com.bibliotheque.bibesta.dto.exemplaire.ExemplaireRequest;
+import com.bibliotheque.bibesta.dto.exemplaire.ExemplaireResponse;
 import com.bibliotheque.bibesta.model.Exemplaire;
 import com.bibliotheque.bibesta.model.Exemplaire.StatutDisponibilite;
 import com.bibliotheque.bibesta.service.ExemplaireService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,51 +20,72 @@ import java.util.List;
 public class ExemplaireController {
 
     private final ExemplaireService exemplaireService;
+    private final Mapper mapper;
 
     // GET /api/exemplaires → tous les exemplaires
     @GetMapping
-    public ResponseEntity<List<Exemplaire>> findAll() {
-        return ResponseEntity.ok(exemplaireService.findAll());
+    public ResponseEntity<List<ExemplaireResponse>> findAll() {
+        List<ExemplaireResponse> reponses = exemplaireService.findAll()
+                .stream()
+                .map(mapper::toExemplaireResponse)
+                .toList();
+        return ResponseEntity.ok(reponses);
     }
 
     // GET /api/exemplaires/1 → un exemplaire par id
     @GetMapping("/{id}")
-    public ResponseEntity<Exemplaire> findById(@PathVariable Integer id) {
+    public ResponseEntity<ExemplaireResponse> findById(@PathVariable Integer id) {
         return exemplaireService.findById(id)
+                .map(mapper::toExemplaireResponse)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     // GET /api/exemplaires/livre/1 → tous les exemplaires d'un livre
     @GetMapping("/livre/{livreId}")
-    public ResponseEntity<List<Exemplaire>> findByLivreId(@PathVariable Integer livreId) {
-        return ResponseEntity.ok(exemplaireService.findByLivreId(livreId));
+    public ResponseEntity<List<ExemplaireResponse>> findByLivreId(
+            @PathVariable Integer livreId) {
+        List<ExemplaireResponse> reponses = exemplaireService.findByLivreId(livreId)
+                .stream()
+                .map(mapper::toExemplaireResponse)
+                .toList();
+        return ResponseEntity.ok(reponses);
     }
 
     // GET /api/exemplaires/livre/1/disponibles → exemplaires disponibles d'un livre
     @GetMapping("/livre/{livreId}/disponibles")
-    public ResponseEntity<List<Exemplaire>> findDisponibles(@PathVariable Integer livreId) {
-        return ResponseEntity.ok(exemplaireService.findDisponiblesByLivreId(livreId));
+    public ResponseEntity<List<ExemplaireResponse>> findDisponibles(
+            @PathVariable Integer livreId) {
+        List<ExemplaireResponse> reponses = exemplaireService
+                .findDisponiblesByLivreId(livreId)
+                .stream()
+                .map(mapper::toExemplaireResponse)
+                .toList();
+        return ResponseEntity.ok(reponses);
     }
 
     // POST /api/exemplaires/livre/1 → crée un exemplaire pour le livre 1
     @PostMapping("/livre/{livreId}")
     @PreAuthorize("hasRole('BIBLIOTHECAIRE')")
-    public ResponseEntity<Exemplaire> save(
+    public ResponseEntity<ExemplaireResponse> save(
             @PathVariable Integer livreId,
-            @RequestBody Exemplaire exemplaire) {
-        Exemplaire saved = exemplaireService.save(livreId, exemplaire);
-        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+            @Valid @RequestBody ExemplaireRequest request) {
+        Exemplaire saved = exemplaireService.save(
+                livreId, mapper.toExemplaireEntity(request));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(mapper.toExemplaireResponse(saved));
     }
 
     // PATCH /api/exemplaires/1/etat?nouvelEtat=EMPRUNTE → change la disponibilité
     @PatchMapping("/{id}/etat")
     @PreAuthorize("hasRole('BIBLIOTHECAIRE')")
     // @PatchMapping = modification partielle (juste l'état, pas tout l'objet)
-    public ResponseEntity<Exemplaire> updateEtat(
+    public ResponseEntity<ExemplaireResponse> updateEtat(
             @PathVariable Integer id,
             @RequestParam StatutDisponibilite nouvelEtat) {
-        return ResponseEntity.ok(exemplaireService.updateEtat(id, nouvelEtat));
+        return ResponseEntity.ok(
+                mapper.toExemplaireResponse(
+                        exemplaireService.updateEtat(id, nouvelEtat)));
     }
 
     // DELETE /api/exemplaires/1 → supprime un exemplaire

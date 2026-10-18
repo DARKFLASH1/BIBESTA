@@ -19,6 +19,11 @@ public interface LivreRepository extends JpaRepository<Livre, Integer> {
     // Spring génère : SELECT * FROM livre WHERE actif = true
     List<Livre> findByActifTrue();
 
+    // Comptage des livres actifs sans charger les entités
+    // (StatistiqueService appelait findByActifTrue().size() → N lignes
+    // matérialisées en mémoire pour un simple COUNT).
+    long countByActifTrue();
+
     // ── Recherches (actifs uniquement) ────────────────────────────────────
 
     // Recherche par titre — livres actifs seulement

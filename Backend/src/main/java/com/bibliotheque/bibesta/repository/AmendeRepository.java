@@ -2,6 +2,8 @@ package com.bibliotheque.bibesta.repository;
 
 import com.bibliotheque.bibesta.model.Amende;
 import com.bibliotheque.bibesta.model.Amende.Statut;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.stereotype.Repository;
@@ -20,6 +22,30 @@ public interface AmendeRepository extends JpaRepository<Amende, Integer> {
             "emprunt.exemplaire",
             "emprunt.exemplaire.livre"})
     List<Amende> findAll();
+
+    // P2.3 : liste paginée — graphe *ToOne uniquement (pagination SQL sûre).
+    @Override
+    @EntityGraph(attributePaths = {
+            "emprunt",
+            "emprunt.utilisateur",
+            "emprunt.exemplaire",
+            "emprunt.exemplaire.livre"})
+    Page<Amende> findAll(Pageable pageable);
+
+    // P2.3 : variantes paginées des filtres les plus utilisés par les écrans.
+    @EntityGraph(attributePaths = {
+            "emprunt",
+            "emprunt.utilisateur",
+            "emprunt.exemplaire",
+            "emprunt.exemplaire.livre"})
+    Page<Amende> findByEmpruntUtilisateurId(Integer utilisateurId, Pageable pageable);
+
+    @EntityGraph(attributePaths = {
+            "emprunt",
+            "emprunt.utilisateur",
+            "emprunt.exemplaire",
+            "emprunt.exemplaire.livre"})
+    Page<Amende> findByStatut(Statut statut, Pageable pageable);
 
     @Override
     @EntityGraph(attributePaths = {

@@ -5,6 +5,8 @@ import com.bibliotheque.bibesta.model.Emprunt.Statut;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -22,6 +24,13 @@ public interface EmpruntRepository extends JpaRepository<Emprunt, Integer> {
         // au lieu d'une requête par ligne × relation.
         @EntityGraph(attributePaths = {"utilisateur", "exemplaire", "exemplaire.livre"})
         List<Emprunt> findAll();
+
+        // P2.3 : liste paginée. Graphe *ToOne uniquement → LIMIT/OFFSET appliqué
+        // côté SQL (pas de pagination en mémoire). Le count query généré par
+        // Spring Data n'embarque pas le graphe (1 SELECT COUNT léger).
+        @Override
+        @EntityGraph(attributePaths = {"utilisateur", "exemplaire", "exemplaire.livre"})
+        Page<Emprunt> findAll(Pageable pageable);
 
         @Override
         @EntityGraph(attributePaths = {"utilisateur", "exemplaire", "exemplaire.livre"})

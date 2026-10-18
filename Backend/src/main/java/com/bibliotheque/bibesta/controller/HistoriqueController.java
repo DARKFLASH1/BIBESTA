@@ -1,6 +1,7 @@
 package com.bibliotheque.bibesta.controller;
 
-import com.bibliotheque.bibesta.model.Historique;
+import com.bibliotheque.bibesta.dto.Mapper;
+import com.bibliotheque.bibesta.dto.historique.HistoriqueResponse;
 import com.bibliotheque.bibesta.service.HistoriqueService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -14,20 +15,26 @@ import java.util.List;
 public class HistoriqueController {
 
     private final HistoriqueService historiqueService;
+    private final Mapper mapper;
 
     // GET /api/historique → tout l'historique
     // Réservé au bibliothécaire
     @GetMapping
     @PreAuthorize("hasRole('BIBLIOTHECAIRE')")
-    public ResponseEntity<List<Historique>> findAll() {
-        return ResponseEntity.ok(historiqueService.findAll());
+    public ResponseEntity<List<HistoriqueResponse>> findAll() {
+        List<HistoriqueResponse> reponses = historiqueService.findAll()
+                .stream()
+                .map(mapper::toHistoriqueResponse)
+                .toList();
+        return ResponseEntity.ok(reponses);
     }
 
     // GET /api/historique/1 → un historique par id
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('BIBLIOTHECAIRE')")
-    public ResponseEntity<Historique> findById(@PathVariable Integer id) {
+    public ResponseEntity<HistoriqueResponse> findById(@PathVariable Integer id) {
         return historiqueService.findById(id)
+                .map(mapper::toHistoriqueResponse)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -36,29 +43,41 @@ public class HistoriqueController {
     // Historique complet d'un utilisateur
     @GetMapping("/utilisateur/{utilisateurId}")
     @PreAuthorize("hasRole('BIBLIOTHECAIRE')")
-    public ResponseEntity<List<Historique>> findByUtilisateur(
+    public ResponseEntity<List<HistoriqueResponse>> findByUtilisateur(
             @PathVariable Integer utilisateurId) {
-        return ResponseEntity.ok(
-                historiqueService.findByUtilisateurId(utilisateurId));
+        List<HistoriqueResponse> reponses = historiqueService
+                .findByUtilisateurId(utilisateurId)
+                .stream()
+                .map(mapper::toHistoriqueResponse)
+                .toList();
+        return ResponseEntity.ok(reponses);
     }
 
     // GET /api/historique/livre/1
     // Historique d'un livre
     @GetMapping("/livre/{livreId}")
     @PreAuthorize("hasRole('BIBLIOTHECAIRE')")
-    public ResponseEntity<List<Historique>> findByLivre(
+    public ResponseEntity<List<HistoriqueResponse>> findByLivre(
             @PathVariable Integer livreId) {
-        return ResponseEntity.ok(
-                historiqueService.findByLivreId(livreId));
+        List<HistoriqueResponse> reponses = historiqueService
+                .findByLivreId(livreId)
+                .stream()
+                .map(mapper::toHistoriqueResponse)
+                .toList();
+        return ResponseEntity.ok(reponses);
     }
 
     // GET /api/historique/type/EMPRUNT
     // Historique par type d'action
     @GetMapping("/type/{type}")
     @PreAuthorize("hasRole('BIBLIOTHECAIRE')")
-    public ResponseEntity<List<Historique>> findByType(
+    public ResponseEntity<List<HistoriqueResponse>> findByType(
             @PathVariable String type) {
-        return ResponseEntity.ok(
-                historiqueService.findByType(type));
+        List<HistoriqueResponse> reponses = historiqueService
+                .findByType(type)
+                .stream()
+                .map(mapper::toHistoriqueResponse)
+                .toList();
+        return ResponseEntity.ok(reponses);
     }
 }
