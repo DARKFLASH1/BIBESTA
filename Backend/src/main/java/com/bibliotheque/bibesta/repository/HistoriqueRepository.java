@@ -13,72 +13,46 @@ import java.util.Optional;
 @Repository
 public interface HistoriqueRepository extends JpaRepository<Historique, Integer> {
 
-    // ── Fetch joins : tous les champs lazy sérialisés d'un Historique ────────
-    // L'entité Historique expose utilisateur, emprunt, livre et réservation :
-    // on pré-charge le tout en une seule requête (colonnes propres + LEFT JOIN).
+    // ── Graphe volontairement MINIMAL (P2.2 → DTOs) ─────────────────────────
+    // GET /historique renvoie HistoriqueResponse, un DTO PLAT :
+    // utilisateurId/empruntId/livreId/reservationId + nom, prénom, titre.
+    // Seules les associations dont le Mapper lit un CHAMP — et pas seulement
+    // l'identifiant — doivent donc être pré-chargées :
+    //   • utilisateur → nom, prénom (affichage)
+    //   • livre       → titre (affichage)
+    // emprunt et reservation ne sont lus que par getId() : sur un proxy non
+    // initialisé, getId() restitue l'identifiant déjà connu SANS SELECT
+    // (prouvé par FetchPlanIntegrityTest#getId_sur_proxy_ne_declenche_pas_de_requete).
     //
-    // IMPORTANT (open-in-view=false) : le graphe doit couvrir TOUTE la
-    // profondeur réellement sérialisée. `emprunt.utilisateur`,
-    // `reservation.utilisateur` et `reservation.livre` étaient manquants :
-    // la sérialisation JSON de GET /historique échouait avec
-    // LazyInitializationException (proxy chargé hors Session).
-    // Quand HistoriqueResponse (DTO plat : utilisateurId/empruntId/livreId/
-    // reservationId) remplacera l'entité, seuls "utilisateur" restera
-    // nécessaire (les getters d'ID sur proxy ne déclenchent pas de SELECT).
-    @EntityGraph(attributePaths = {
-            "utilisateur",
-            "emprunt",
-            "emprunt.utilisateur",
-            "emprunt.exemplaire",
-            "emprunt.exemplaire.livre",
-            "livre",
-            "reservation",
-            "reservation.utilisateur",
-            "reservation.livre"})
+    // Historiquement le graphe portait 9 chemins (emprunt.exemplaire.livre,
+    // reservation.*) : héritage de la sérialisation directe de l'entité, qui
+    // échouait en LazyInitializationException avec open-in-view=false.
+    // Depuis le passage aux DTOs ces jointures sont 100 % inutiles
+    // (≈7 jointures / ≈30 colonnes en moins par ligne sur un endpoint volumineux).
+    // Régression couverte par FetchPlanIntegrityTest :
+    //  - historique_graphe_minimal_sans_jointure_superflue (SQL émis)
+    //  - historique_dto_serialisable_hors_transaction (aucune LIE)
+    // ⚠️ Si un DTO expose un jour un CHAMP de emprunt / reservation (ex. une date
+    // d'emprunt), il faudra rajouter le chemin correspondant ici, sinon
+    // LazyInitializationException en production (open-in-view=false).
+    @EntityGraph(attributePaths = {"utilisateur", "livre"})
     List<Historique> findAll();
 
     @Override
-    @EntityGraph(attributePaths = {
-            "utilisateur",
-            "emprunt",
-            "emprunt.utilisateur",
-            "emprunt.exemplaire",
-            "emprunt.exemplaire.livre",
-            "livre",
-            "reservation",
-            "reservation.utilisateur",
-            "reservation.livre"})
+    @EntityGraph(attributePaths = {"utilisateur", "livre"})
     Optional<Historique> findById(Integer id);
 
     // P2.3 : liste paginée de l'historique. Le graphe ne contient que des
     // associations *ToOne : Hibernate peut donc appliquer LIMIT/OFFSET côté SQL
     // (aucune pagination en mémoire). Ne JAMAIS ajouter de collection ici.
     @Override
-    @EntityGraph(attributePaths = {
-            "utilisateur",
-            "emprunt",
-            "emprunt.utilisateur",
-            "emprunt.exemplaire",
-            "emprunt.exemplaire.livre",
-            "livre",
-            "reservation",
-            "reservation.utilisateur",
-            "reservation.livre"})
+    @EntityGraph(attributePaths = {"utilisateur", "livre"})
     Page<Historique> findAll(Pageable pageable);
 
     // Tout l'historique d'un utilisateur
     // SELECT * FROM historique WHERE utilisateur_id = ?
     // ORDER BY dateMouvement DESC
-    @EntityGraph(attributePaths = {
-            "utilisateur",
-            "emprunt",
-            "emprunt.utilisateur",
-            "emprunt.exemplaire",
-            "emprunt.exemplaire.livre",
-            "livre",
-            "reservation",
-            "reservation.utilisateur",
-            "reservation.livre"})
+    @EntityGraph(attributePaths = {"utilisateur", "livre"})
     List<Historique> findByUtilisateurIdOrderByDateMouvementDesc(
             Integer utilisateurId);
 
@@ -91,57 +65,21 @@ public interface HistoriqueRepository extends JpaRepository<Historique, Integer>
     //   QueryArgumentException: Argument [EMPRUNT] of type [java.lang.String]
     //   did not match parameter type [...Historique$Type]
     // → GET /historique/type/{type} renvoyait une 500.
-    @EntityGraph(attributePaths = {
-            "utilisateur",
-            "emprunt",
-            "emprunt.utilisateur",
-            "emprunt.exemplaire",
-            "emprunt.exemplaire.livre",
-            "livre",
-            "reservation",
-            "reservation.utilisateur",
-            "reservation.livre"})
+    @EntityGraph(attributePaths = {"utilisateur", "livre"})
     List<Historique> findByTypeOrderByDateMouvementDesc(Historique.Type type);
 
     // Historique d'un livre précis
-    @EntityGraph(attributePaths = {
-            "utilisateur",
-            "emprunt",
-            "emprunt.utilisateur",
-            "emprunt.exemplaire",
-            "emprunt.exemplaire.livre",
-            "livre",
-            "reservation",
-            "reservation.utilisateur",
-            "reservation.livre"})
+    @EntityGraph(attributePaths = {"utilisateur", "livre"})
     List<Historique> findByLivreIdOrderByDateMouvementDesc(Integer livreId);
 
     // Historique entre deux dates
-    @EntityGraph(attributePaths = {
-            "utilisateur",
-            "emprunt",
-            "emprunt.utilisateur",
-            "emprunt.exemplaire",
-            "emprunt.exemplaire.livre",
-            "livre",
-            "reservation",
-            "reservation.utilisateur",
-            "reservation.livre"})
+    @EntityGraph(attributePaths = {"utilisateur", "livre"})
     List<Historique> findByDateMouvementBetweenOrderByDateMouvementDesc(
             LocalDateTime debut,
             LocalDateTime fin);
 
     // Historique d'un utilisateur par type
-    @EntityGraph(attributePaths = {
-            "utilisateur",
-            "emprunt",
-            "emprunt.utilisateur",
-            "emprunt.exemplaire",
-            "emprunt.exemplaire.livre",
-            "livre",
-            "reservation",
-            "reservation.utilisateur",
-            "reservation.livre"})
+    @EntityGraph(attributePaths = {"utilisateur", "livre"})
     List<Historique> findByUtilisateurIdAndTypeOrderByDateMouvementDesc(
             Integer utilisateurId,
             Historique.Type type);

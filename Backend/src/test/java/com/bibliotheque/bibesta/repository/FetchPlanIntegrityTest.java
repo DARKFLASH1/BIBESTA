@@ -1,10 +1,12 @@
 package com.bibliotheque.bibesta.repository;
 
 import com.bibliotheque.bibesta.dto.Mapper;
+import com.bibliotheque.bibesta.dto.historique.HistoriqueResponse;
 import com.bibliotheque.bibesta.model.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
+import org.hibernate.resource.jdbc.spi.StatementInspector;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -18,6 +20,8 @@ import org.springframework.test.context.ActiveProfiles;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -46,17 +50,54 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * entités encore retournées brutes par les contrôleurs. Quand un contrôleur
  * passe à son DTO, remplacer l'assertion correspondante par la conversion via
  * le mapper DTO (même garantie : aucune LazyInitializationException).
+ * Fait pour l'historique (test historique_dto_serialisable_hors_transaction).
+ *
+ * ── OUTILS ────────────────────────────────────────────────────────────────
+ *  • countStatements(...) / assertSingleQuery(...) : NOMBRE de requêtes
+ *    (compteur Hibernate prepareStatementCount).
+ *  • SqlCapture : SQL réellement émis, pour vérifier la FORME de la requête
+ *    (ex. plus aucune jointure superflue après le trim d'un @EntityGraph).
  */
 @SpringBootTest
 @ActiveProfiles("test")
 @org.springframework.test.context.TestPropertySource(properties = {
         "spring.jpa.properties.hibernate.generate_statistics=true",
-        "spring.jpa.show-sql=true",
         // Sécurité : échoue (au lieu de paginer en mémoire) si un fetch de
         // collection est combiné à un LIMIT/OFFSET.
-        "spring.jpa.properties.hibernate.query.fail_on_pagination_over_collection_fetch=true"
+        "spring.jpa.properties.hibernate.query.fail_on_pagination_over_collection_fetch=true",
+        // Capture le SQL réellement émis (voir SqlCapture) : permet de vérifier
+        // la FORME de la requête, pas seulement son nombre.
+        "spring.jpa.properties.hibernate.session_factory.statement_inspector="
+                + "com.bibliotheque.bibesta.repository.FetchPlanIntegrityTest$SqlCapture"
 })
 class FetchPlanIntegrityTest {
+
+    /**
+     * Inspecteur JDBC de test : enregistre le SQL émis par Hibernate.
+     * Branché via hibernate.session_factory.statement_inspector.
+     * Sert aux assertions de forme de requête (jointures superflues).
+     */
+    public static class SqlCapture implements StatementInspector {
+
+        private static final List<String> STATEMENTS =
+                Collections.synchronizedList(new ArrayList<>());
+
+        @Override
+        public String inspect(String sql) {
+            STATEMENTS.add(sql);
+            return sql;
+        }
+
+        static List<String> statements() {
+            synchronized (STATEMENTS) {
+                return List.copyOf(STATEMENTS);
+            }
+        }
+
+        static void reset() {
+            STATEMENTS.clear();
+        }
+    }
 
     private static final int PAGE_SIZE = 2;
     private static final String IDENTIFIANT_TEST = "awa-fetchplan";
@@ -92,6 +133,7 @@ class FetchPlanIntegrityTest {
     void seed() {
         stats = emf.unwrap(SessionFactory.class).getStatistics();
         stats.setStatisticsEnabled(true);
+        SqlCapture.reset();
 
         // Seed idempotent : si le jeu de données est déjà là, on récupère juste
         // les identifiants (le contexte Spring est partagé entre les méthodes).
@@ -395,14 +437,64 @@ class FetchPlanIntegrityTest {
     }
 
     @Test
-    @DisplayName("Historique (entité) : sérialisable hors transaction — graphe complet")
-    void historique_entite_serialisable_hors_transaction() {
-        // Régression P2.2 : emprunt.utilisateur / reservation.livre /
-        // reservation.utilisateur manquaient au graphe → LazyInitializationException
-        // sur GET /historique avec open-in-view=false.
-        List<Historique> historiques = historiqueRepository
-                .findByUtilisateurIdOrderByDateMouvementDesc(utilisateurId);
-        assertDoesNotThrow(() -> objectMapper.writeValueAsString(historiques));
+    @DisplayName("Historique : DTO sérialisable hors transaction — graphe minimal utilisateur+livre")
+    void historique_dto_serialisable_hors_transaction() {
+        // Aligné sur la production : GET /historique renvoie HistoriqueResponse
+        // (DTO plat), plus jamais l'entité. Le graphe du repository est donc
+        // réduit à {"utilisateur", "livre"} — les deux seules associations dont
+        // le Mapper lit un CHAMP (nom/prénom, titre). emprunt et reservation ne
+        // sont lus que via getId(), ce qui n'émet aucun SELECT.
+        //
+        // Classe NON @Transactional + open-in-view=false : si un champ non
+        // pré-chargé est lu, le test échoue immédiatement sur
+        // LazyInitializationException au lieu de passer silencieusement.
+        assertDoesNotThrow(() -> {
+            List<HistoriqueResponse> dtos = historiqueRepository
+                    .findByUtilisateurIdOrderByDateMouvementDesc(utilisateurId)
+                    .stream()
+                    .map(mapper::toHistoriqueResponse)
+                    .toList();
+            objectMapper.writeValueAsString(dtos);
+        });
+    }
+
+    @Test
+    @DisplayName("Historique : le graphe trimé n'émet plus de jointure vers emprunt/réservation")
+    void historique_graphe_minimal_sans_jointure_superflue() {
+        // Garde-fou de la décision §6.1 du rapport P2.2 : on vérifie le SQL
+        // RÉELLEMENT émis, pas l'intention. Le graphe complet (9 chemins)
+        // produisait 2 jointures utiles + 5 inutiles sur un endpoint volumineux.
+        // SqlCapture est vidé dans @BeforeEach : la liste ne contient que le SQL
+        // de ce test (le seed, lui, s'exécute avant le reset).
+        SqlCapture.reset();
+        historiqueRepository.findByUtilisateurIdOrderByDateMouvementDesc(utilisateurId);
+        List<String> sqls = SqlCapture.statements();
+
+        assertEquals(1, sqls.size(), "1 requête attendue, trouvé " + sqls.size());
+        String sql = sqls.get(0).toLowerCase();
+
+        // Les deux jointures nécessaires au DTO sont bien là...
+        assertTrue(sql.contains("join utilisateur"),
+                "utilisateur (nom/prénom) doit rester pré-chargé : " + sql);
+        assertTrue(sql.contains("join livre"),
+                "livre (titre) doit rester pré-chargé : " + sql);
+
+        // ...et les cinq jointures devenues inutiles ne reviennent pas.
+        // (On cherche « join <table> » et non la table seule : les colonnes FK
+        //  emprunt_id / reservation_id de historique restent légitimes.)
+        assertTrue(!sql.contains("join emprunt"),
+                "jointure emprunt inutile depuis le passage au DTO : " + sql);
+        assertTrue(!sql.contains("join reservation"),
+                "jointure reservation inutile depuis le passage au DTO : " + sql);
+        assertTrue(!sql.contains("join exemplaire"),
+                "jointure exemplaire inutile depuis le passage au DTO : " + sql);
+
+        // Filet de sécurité générique : exactement 2 jointures, quelle que soit
+        // la table ajoutée demain au graphe (via une nouvelle association).
+        int jointures = sql.split(" join ", -1).length - 1;
+        assertEquals(2, jointures,
+                "le graphe doit rester à 2 jointures (utilisateur + livre), trouvé "
+                        + jointures + " : " + sql);
     }
 
     // ─────────────────────────────────────────────────────────────
@@ -460,5 +552,47 @@ class FetchPlanIntegrityTest {
     void count_livres_actifs() {
         assertSingleQuery("livreRepository.countByActifTrue()",
                 () -> livreRepository.countByActifTrue());
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // 5) Subtilité JPA documentée : getId() sur un proxy NE charge PAS
+    //    la relation, tout autre getter si.
+    // ─────────────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("getXxx().getId() ne déclenche pas de SELECT ; un autre getter lève LazyInitializationException")
+    void getId_sur_proxy_ne_declenche_pas_de_requete() {
+        Integer empruntId;
+        Emprunt detache;
+        try (jakarta.persistence.EntityManager em = emf.createEntityManager()) {
+            em.getTransaction().begin();
+            empruntId = em.createQuery(
+                    "SELECT e.id FROM Emprunt e ORDER BY e.id", Integer.class)
+                    .setMaxResults(1).getSingleResult();
+            // Requête SANS entity graph : les relations restent des proxys.
+            detache = em.createQuery(
+                    "SELECT e FROM Emprunt e WHERE e.id = :id", Emprunt.class)
+                    .setParameter("id", empruntId)
+                    .getSingleResult();
+            em.getTransaction().commit();
+        }
+
+        // getId() sur un proxy non initialisé : renvoie la clé sans SELECT
+        // (Hibernate intercepte le getter d'identifiant) → permet un DTO « plat »
+        // qui n'expose que des IDs de premier niveau avec un graphe minimal.
+        assertDoesNotThrow(() -> detache.getExemplaire().getId());
+        assertDoesNotThrow(() -> detache.getUtilisateur().getId());
+
+        // En revanche, « traverser » le proxy (proxy → autre relation) exige de
+        // l'initialiser : c'est exactement pour cela que les @EntityGraph
+        // embarquent les chemins imbriqués (ex: exemplaire.livre).
+        org.junit.jupiter.api.Assertions.assertThrows(
+                org.hibernate.LazyInitializationException.class,
+                () -> detache.getExemplaire().getLivre().getId());
+
+        // Tout autre getter métier force l'initialisation → hors session = exception.
+        org.junit.jupiter.api.Assertions.assertThrows(
+                org.hibernate.LazyInitializationException.class,
+                () -> detache.getExemplaire().getNumExemplaire());
     }
 }
