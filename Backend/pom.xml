@@ -15,7 +15,7 @@
     </parent>
 
     <!-- Identité de TON projet -->
-    <groupId>com.bibliotheque</groupId>       <!-- ton "nom de domaine" inversé -->
+    <groupId>com.bibliotheque.bibesta</groupId>       <!-- ton "nom de domaine" inversé -->
     <artifactId>bibliotheque</artifactId>     <!-- nom du projet -->
     <version>0.0.1-SNAPSHOT</version>
     <name>bibliotheque</name>
