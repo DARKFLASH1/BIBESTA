@@ -8,7 +8,7 @@
         Réservations
       </h1>
       <span class="compteur" *ngIf="!loading()">
-        {{ reservations().length }} réservation{{ reservations().length > 1 ? 's' : '' }}
+        {{ totalElements() }} réservation{{ totalElements() > 1 ? 's' : '' }}
       </span>
     </div>
     <button class="btn btn-primary" (click)="ouvrirModal()" *ngIf="estBibliothecaire">
@@ -32,7 +32,7 @@
   <div class="onglets" *ngIf="!loading()">
     <button class="onglet" [class.actif]="filtreActif() === 'tous'"
       (click)="filtreActif.set('tous')">
-      Toutes ({{ reservations().length }})
+      Toutes ({{ totalElements() }})
     </button>
     <button class="onglet" [class.actif]="filtreActif() === 'en_attente'"
       (click)="filtreActif.set('en_attente')">
@@ -138,6 +138,17 @@
 
     </div>
   </div>
+
+  <!-- ── PAGINATION (P2.3) ─────────────────────── -->
+  <app-pagination
+    *ngIf="!loading()"
+    [page]="page()"
+    [totalPages]="totalPages()"
+    [totalElements]="totalElements()"
+    [size]="taillePage()"
+    (pageChange)="onPageChange($event)"
+    (sizeChange)="onSizeChange($event)">
+  </app-pagination>
 
 </div>
 

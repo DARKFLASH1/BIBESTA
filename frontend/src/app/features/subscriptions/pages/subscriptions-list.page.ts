@@ -5,25 +5,22 @@ import {
   LucideBadgeCheck, LucidePlus, LucideX,
   LucideCheckCircle2, LucideClock, LucideAlertTriangle
 } from '@lucide/angular';
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { environment } from '../../../../environments/environment';
+import { AbonnementService, type AbonnementPayload } from './services/abonnement.service';
+import { UtilisateurService } from '../../users/pages/services/utilisateur.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { ConfirmationDialogComponent } from '../../../shared/confirmation-dialog/confirmation-dialog.component';
 import { Abonnement, Utilisateur } from '../../../core/models/entities.model';
+import { TAILLE_LISTE_COMPLETE, TAILLE_PAGE_DEFAUT } from '../../../core/models/page.model';
 
-interface AbonnementForm {
-  type: string;
-  dateDebut: string;
-  dateFin: string;
-  montant: number;
-  statutPaiement: string;
-}
+interface AbonnementForm extends AbonnementPayload {}
 
 @Component({
   selector: 'app-subscriptions-list',
   standalone: true,
   imports: [
     ConfirmationDialogComponent,
+    PaginationComponent,
     CommonModule, FormsModule,
     LucideBadgeCheck, LucidePlus, LucideX,
     LucideCheckCircle2, LucideClock, LucideAlertTriangle
@@ -33,8 +30,9 @@ interface AbonnementForm {
 })
 export class SubscriptionsListPage implements OnInit {
 
-  private http        = inject(HttpClient);
-  private authService = inject(AuthService);
+  private abonnementService  = inject(AbonnementService);
+  private utilisateurService = inject(UtilisateurService);
+  private authService        = inject(AuthService);
 
   estBibliothecaire = this.authService.isBibliothecaire();
   utilisateurId     = this.authService.getCurrentUserId();
@@ -44,6 +42,12 @@ export class SubscriptionsListPage implements OnInit {
   erreur       = signal('');
   filtreActif  = signal<string>('tous');
   abonnementASupprimer = signal<Abonnement | null>(null);
+
+  // ── Pagination (P2.3) ─────────────────────────────
+  page          = signal(0);
+  taillePage    = signal(TAILLE_PAGE_DEFAUT);
+  totalElements = signal(0);
+  totalPages    = signal(0);
 
   abonnementsFiltres = computed(() => {
     const filtre = this.filtreActif();
@@ -72,25 +76,39 @@ export class SubscriptionsListPage implements OnInit {
   };
 
   ngOnInit(): void {
-    this.charger();
+    this.charger(0);
     if (this.estBibliothecaire) this.chargerUtilisateurs();
   }
 
-  charger(): void {
+  charger(page: number = this.page()): void {
     this.loading.set(true);
-    const url = this.estBibliothecaire
-      ? `${environment.apiUrl}/abonnements`
-      : `${environment.apiUrl}/abonnements/utilisateur/${this.utilisateurId}`;
+    const requete = this.estBibliothecaire
+      ? this.abonnementService.getAbonnements(page, this.taillePage())
+      : this.abonnementService.getParUtilisateur(this.utilisateurId, page, this.taillePage());
 
-    this.http.get<Abonnement[]>(url).subscribe({
-      next: (data) => { this.abonnements.set(data); this.loading.set(false); },
+    requete.subscribe({
+      next: (reponse) => {
+        this.abonnements.set(reponse.content);
+        this.page.set(reponse.number);
+        this.totalElements.set(reponse.totalElements);
+        this.totalPages.set(reponse.totalPages);
+        this.loading.set(false);
+      },
       error: () => { this.erreur.set('Impossible de charger les abonnements.'); this.loading.set(false); }
     });
   }
 
+  // ── Pagination ────────────────────────────────────
+  onPageChange(page: number): void { this.charger(page); }
+
+  onSizeChange(taille: number): void {
+    this.taillePage.set(taille);
+    this.charger(0);
+  }
+
   chargerUtilisateurs(): void {
-    this.http.get<Utilisateur[]>(`${environment.apiUrl}/utilisateurs`).subscribe({
-      next: (data) => this.utilisateurs.set(data)
+    this.utilisateurService.getUtilisateurs(0, TAILLE_LISTE_COMPLETE).subscribe({
+      next: (reponse) => this.utilisateurs.set(reponse.content)
     });
   }
 
@@ -132,14 +150,11 @@ export class SubscriptionsListPage implements OnInit {
     if (!uid) return;
 
     this.sauvegarde.set(true);
-    this.http.post<Abonnement>(
-      `${environment.apiUrl}/abonnements/utilisateur/${uid}`,
-      this.form
-    ).subscribe({
-      next: (nouveau) => {
-        this.abonnements.update(list => [nouveau, ...list]);
+    this.abonnementService.creer(uid, this.form).subscribe({
+      next: () => {
         this.sauvegarde.set(false);
         this.fermerModal();
+        this.charger(this.page());
       },
       error: (err) => {
         this.erreur.set(err.error?.message || 'Erreur lors de la création.');
@@ -149,11 +164,7 @@ export class SubscriptionsListPage implements OnInit {
   }
 
   payerAbonnement(abonnement: Abonnement): void {
-    const params = new HttpParams().set('nouveauStatut', 'PAYE');
-    this.http.patch<Abonnement>(
-      `${environment.apiUrl}/abonnements/${abonnement.id}/statut`,
-      null, { params }
-    ).subscribe({
+    this.abonnementService.changerStatut(abonnement.id!, 'PAYE').subscribe({
       next: (updated) => {
         this.abonnements.update(list =>
           list.map(a => a.id === updated.id ? updated : a)
@@ -171,8 +182,15 @@ export class SubscriptionsListPage implements OnInit {
     const abonnement = this.abonnementASupprimer();
     this.abonnementASupprimer.set(null);
     if (!confirme || !abonnement) return;
-    this.http.delete(`${environment.apiUrl}/abonnements/${abonnement.id}`).subscribe({
-      next: () => this.abonnements.update(list => list.filter(a => a.id !== abonnement.id)),
+    this.abonnementService.supprimer(abonnement.id!).subscribe({
+      next: () => {
+        this.totalElements.update(n => Math.max(0, n - 1));
+        if (this.abonnements().length === 1 && this.page() > 0) {
+          this.charger(this.page() - 1);
+        } else {
+          this.abonnements.update(list => list.filter(a => a.id !== abonnement.id));
+        }
+      },
       error: (err) => this.erreur.set(err.error?.message || 'Erreur.')
     });
   }

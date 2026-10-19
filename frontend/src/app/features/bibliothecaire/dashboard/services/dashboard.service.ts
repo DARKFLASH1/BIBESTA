@@ -3,6 +3,10 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../../../environments/environment';
+import {
+  PageResponse,
+  toPageResponse
+} from '../../../../core/models/page.model';
 
 // Correspond au DTO StatistiqueResponse du backend
 export interface StatistiqueResponse {
@@ -101,10 +105,13 @@ export class DashboardService {
 
   getActiviteRecente(): Observable<ActiviteRecente[]> {
     // Le backend ne fournit pas encore d'endpoint dédié pour l'activité récente
-    // On utilise les derniers emprunts et réservations comme activité
-    return this.http.get<any[]>(`${environment.apiUrl}/emprunts/recent`, {
-      params: { size: '5' }
+    // On utilise les derniers emprunts et réservations comme activité.
+    // P2.3 : `toPageResponse` accepte un tableau plat (ancien contrat)
+    // comme une Page<EmpruntResponse> (nouveau contrat).
+    return this.http.get<any[] | PageResponse<any>>(`${environment.apiUrl}/emprunts/recent`, {
+      params: { page: '0', size: '5' }
     }).pipe(
+      map(data => toPageResponse<any>(data, 0, 5).content),
       map(emprunts => emprunts.map((e: any, index: number) => ({
         id: e.id || index,
         type: e.statut === 'EN_COURS' ? 'EMPRUNT' : 'RETOUR' as 'EMPRUNT' | 'RETOUR',
@@ -117,7 +124,11 @@ export class DashboardService {
   }
 
   getEmpruntsEnRetard(): Observable<EmpruntRetard[]> {
-    return this.http.get<any[]>(`${environment.apiUrl}/emprunts/en-retard`).pipe(
+    return this.http.get<any[] | PageResponse<any>>(
+      `${environment.apiUrl}/emprunts/en-retard`,
+      { params: { page: '0', size: '5' } }
+    ).pipe(
+      map(data => toPageResponse<any>(data, 0, 5).content),
       map(emprunts => emprunts.map(e => ({
         id: e.id,
         utilisateur: e.utilisateur?.nom || 'Inconnu',

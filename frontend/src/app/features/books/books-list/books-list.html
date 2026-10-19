@@ -111,6 +111,17 @@
   </app-livre-card>
 </div>
 
+  <!-- ── PAGINATION (P2.3) ─────────────────────── -->
+  <app-pagination
+    *ngIf="!loading()"
+    [page]="page()"
+    [totalPages]="totalPages()"
+    [totalElements]="totalElements()"
+    [size]="taillePage()"
+    (pageChange)="onPageChange($event)"
+    (sizeChange)="onSizeChange($event)">
+  </app-pagination>
+
 </div>
 
 <!-- ══ MODAL AJOUT / MODIFICATION ══════════════════ -->

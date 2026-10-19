@@ -8,9 +8,12 @@ import {
 } from '@lucide/angular';
 import { EmpruntService } from './services/emprunt.service';
 import { LivreService } from '../../books/books-list/service/livre.service';
+import { UtilisateurService } from '../../users/pages/services/utilisateur.service';
 import { Livre, Exemplaire, Utilisateur, EmpruntResponse } from '../../../core/models/entities.model';
+import { TAILLE_LISTE_COMPLETE, TAILLE_PAGE_DEFAUT } from '../../../core/models/page.model';
 import { environment } from '../../../../environments/environment';
 import { HttpClient } from '@angular/common/http';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { ConfirmationDialogComponent } from '../../../shared/confirmation-dialog/confirmation-dialog.component';
 
 @Component({
@@ -18,6 +21,7 @@ import { ConfirmationDialogComponent } from '../../../shared/confirmation-dialog
   standalone: true,
   imports: [
     ConfirmationDialogComponent,
+    PaginationComponent,
     CommonModule, FormsModule,
     LucideBookmark, LucideClock, LucideCheckCircle2,
     LucideAlertTriangle, LucideCalendar, LucideUndo2,
@@ -30,6 +34,7 @@ export class ManageLoansPage implements OnInit {
 
   private empruntService = inject(EmpruntService);
   private livreService   = inject(LivreService);
+  private utilisateurService = inject(UtilisateurService);
   private http           = inject(HttpClient);
 
   // ── État principal ────────────────────────────────
@@ -37,7 +42,15 @@ export class ManageLoansPage implements OnInit {
   loading   = signal(true);
   erreur    = signal('');
 
+  // ── Pagination (P2.3) ─────────────────────────────
+  page          = signal(0);
+  taillePage    = signal(TAILLE_PAGE_DEFAUT);
+  totalElements = signal(0);
+  totalPages    = signal(0);
+
   // ── Filtre onglets ────────────────────────────────
+  // NB : les onglets filtrent la page COURANTE (le backend n'expose pas
+  // encore de filtre par statut ; les compteurs sont donc ceux de la page).
   filtreActif = signal<string>('tous');
 
   empruntsFiltres = computed(() => {
@@ -72,29 +85,44 @@ export class ManageLoansPage implements OnInit {
   utilisateurSelectionne = signal<number | null>(null);
 
   ngOnInit(): void {
-    this.charger();
+    this.charger(0);
     this.chargerUtilisateurs();
     this.chargerLivres();
   }
 
-  charger(): void {
+  charger(page: number = this.page()): void {
     this.loading.set(true);
-    this.empruntService.getTous().subscribe({
-      next: (data) => { this.emprunts.set(data); this.loading.set(false); },
+    this.empruntService.getTous(page, this.taillePage()).subscribe({
+      next: (reponse) => {
+        this.emprunts.set(reponse.content);
+        this.page.set(reponse.number);
+        this.totalElements.set(reponse.totalElements);
+        this.totalPages.set(reponse.totalPages);
+        this.loading.set(false);
+      },
       error: () => { this.erreur.set('Impossible de charger les emprunts.'); this.loading.set(false); }
     });
   }
 
+  // ── Pagination ────────────────────────────────────
+  onPageChange(page: number): void { this.charger(page); }
+
+  onSizeChange(taille: number): void {
+    this.taillePage.set(taille);
+    this.charger(0);
+  }
+
   chargerUtilisateurs(): void {
-    this.http.get<Utilisateur[]>(`${environment.apiUrl}/utilisateurs`).subscribe({
-      next: (data) => this.utilisateurs.set(data),
+    // Liste déroulante : on charge « tout » (borné) plutôt que la page courante
+    this.utilisateurService.getUtilisateurs(0, TAILLE_LISTE_COMPLETE).subscribe({
+      next: (reponse) => this.utilisateurs.set(reponse.content),
       error: () => this.erreur.set('Impossible de charger les utilisateurs.')
     });
   }
 
   chargerLivres(): void {
-    this.livreService.getTousLesLivres().subscribe({
-      next: (data) => this.livres.set(data),
+    this.livreService.getTousLesLivres(0, TAILLE_LISTE_COMPLETE).subscribe({
+      next: (reponse) => this.livres.set(reponse.content),
       error: () => this.erreur.set('Impossible de charger les livres.')
     });
   }
@@ -137,10 +165,11 @@ export class ManageLoansPage implements OnInit {
 
     this.sauvegarde.set(true);
     this.empruntService.creer({ utilisateurId, exemplaireId }).subscribe({
-      next: (nouveau) => {
-        this.emprunts.update(list => [nouveau, ...list]);
+      next: () => {
+        // Recharge la page courante : le nouvel emprunt peut changer de page
         this.sauvegarde.set(false);
         this.fermerModal();
+        this.charger(this.page());
       },
       error: (err) => {
         this.erreur.set(err.error?.message || 'Erreur lors de la création.');

@@ -40,7 +40,7 @@
   <div class="onglets" *ngIf="!loadingAmendes()">
     <button class="onglet" [class.actif]="filtreActif() === 'tous'"
       (click)="filtreActif.set('tous')">
-      Toutes ({{ amendes().length }})
+      Toutes ({{ totalElements() }})
     </button>
     <button class="onglet danger" [class.actif]="filtreActif() === 'en_attente'"
       (click)="filtreActif.set('en_attente')">
@@ -135,6 +135,17 @@
       </div>
     </div>
   </div>
+
+  <!-- ── PAGINATION (P2.3) ─────────────────────── -->
+  <app-pagination
+    *ngIf="!loadingAmendes()"
+    [page]="page()"
+    [totalPages]="totalPages()"
+    [totalElements]="totalElements()"
+    [size]="taillePage()"
+    (pageChange)="onPageChange($event)"
+    (sizeChange)="onSizeChange($event)">
+  </app-pagination>
 
 </div>
 

@@ -6,7 +6,9 @@ import {
 } from '@lucide/angular';
 import { EmpruntService } from './services/emprunt.service';
 import { EmpruntResponse } from '../../../core/models/entities.model';
+import { TAILLE_PAGE_DEFAUT } from '../../../core/models/page.model';
 import { AuthService } from '../../../core/services/auth.service';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { ConfirmationDialogComponent } from '../../../shared/confirmation-dialog/confirmation-dialog.component';
 
 @Component({
@@ -14,6 +16,7 @@ import { ConfirmationDialogComponent } from '../../../shared/confirmation-dialog
   standalone: true,
   imports: [
     ConfirmationDialogComponent,
+    PaginationComponent,
     CommonModule,
     LucideBookmark, LucideClock, LucideCheckCircle2,
     LucideAlertTriangle, LucideCalendar, LucideUndo2
@@ -31,6 +34,12 @@ export class MyLoansPage implements OnInit {
   erreur    = signal('');
   retourEnCours = signal<number | null>(null); // id de l'emprunt en cours de retour
   empruntARetourner = signal<EmpruntResponse | null>(null);
+
+  // ── Pagination (P2.3) ─────────────────────────────
+  page          = signal(0);
+  taillePage    = signal(TAILLE_PAGE_DEFAUT);
+  totalElements = signal(0);
+  totalPages    = signal(0);
 
   // Filtre actif : 'tous' | 'en_cours' | 'retourne' | 'en_retard'
   filtreActif = signal<string>('tous');
@@ -55,14 +64,17 @@ export class MyLoansPage implements OnInit {
   estBibliothecaire = this.authService.isBibliothecaire();
 
   ngOnInit(): void {
-    this.charger();
+    this.charger(0);
   }
 
-  charger(): void {
+  charger(page: number = this.page()): void {
     this.loading.set(true);
-    this.empruntService.getParUtilisateur(this.utilisateurId).subscribe({
-      next: (data) => {
-        this.emprunts.set(data);
+    this.empruntService.getParUtilisateur(this.utilisateurId, page, this.taillePage()).subscribe({
+      next: (reponse) => {
+        this.emprunts.set(reponse.content);
+        this.page.set(reponse.number);
+        this.totalElements.set(reponse.totalElements);
+        this.totalPages.set(reponse.totalPages);
         this.loading.set(false);
       },
       error: () => {
@@ -70,6 +82,14 @@ export class MyLoansPage implements OnInit {
         this.loading.set(false);
       }
     });
+  }
+
+  // ── Pagination ────────────────────────────────────
+  onPageChange(page: number): void { this.charger(page); }
+
+  onSizeChange(taille: number): void {
+    this.taillePage.set(taille);
+    this.charger(0);
   }
 
   retourner(emprunt: EmpruntResponse): void {

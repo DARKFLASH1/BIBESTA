@@ -26,7 +26,7 @@
   <div class="onglets" *ngIf="!loading()">
     <button class="onglet" [class.actif]="filtreActif() === 'tous'"
       (click)="filtreActif.set('tous')">
-      Toutes ({{ notifications().length }})
+      Toutes ({{ totalElements() }})
     </button>
     <button class="onglet" [class.actif]="filtreActif() === 'non_lues'"
       (click)="filtreActif.set('non_lues')">
@@ -106,5 +106,16 @@
 
     </div>
   </div>
+
+  <!-- ── PAGINATION (P2.3) ─────────────────────── -->
+  <app-pagination
+    *ngIf="!loading()"
+    [page]="page()"
+    [totalPages]="totalPages()"
+    [totalElements]="totalElements()"
+    [size]="taillePage()"
+    (pageChange)="onPageChange($event)"
+    (sizeChange)="onSizeChange($event)">
+  </app-pagination>
 
 </div>

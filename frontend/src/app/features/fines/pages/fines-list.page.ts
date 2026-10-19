@@ -5,17 +5,19 @@ import {
   LucideCreditCard, LucideAlertTriangle, LucideCheckCircle2,
   LucideX, LucideInfo
 } from '@lucide/angular';
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { environment } from '../../../../environments/environment';
+import { AmendeService } from './services/amende.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { ConfirmationDialogComponent } from '../../../shared/confirmation-dialog/confirmation-dialog.component';
-import { Amende, Paiement, StatutAmende } from '../../../core/models/entities.model';
+import { Amende, StatutAmende } from '../../../core/models/entities.model';
+import { TAILLE_PAGE_DEFAUT } from '../../../core/models/page.model';
 
 @Component({
   selector: 'app-fines-list',
   standalone: true,
   imports: [
     ConfirmationDialogComponent,
+    PaginationComponent,
     CommonModule, FormsModule,
     LucideCreditCard, LucideAlertTriangle,
     LucideCheckCircle2, LucideX, LucideInfo
@@ -25,8 +27,8 @@ import { Amende, Paiement, StatutAmende } from '../../../core/models/entities.mo
 })
 export class FinesListPage implements OnInit {
 
-  private http        = inject(HttpClient);
-  private authService = inject(AuthService);
+  private amendeService = inject(AmendeService);
+  private authService   = inject(AuthService);
 
   estBibliothecaire = this.authService.isBibliothecaire();
   utilisateurId     = this.authService.getCurrentUserId();
@@ -36,6 +38,12 @@ export class FinesListPage implements OnInit {
   loadingAmendes = signal(true);
   erreur      = signal('');
   filtreActif = signal<string>('tous');
+
+  // ── Pagination (P2.3) ─────────────────────────────
+  page          = signal(0);
+  taillePage    = signal(TAILLE_PAGE_DEFAUT);
+  totalElements = signal(0);
+  totalPages    = signal(0);
 
   amendesFiltrees = computed(() => {
     const filtre = this.filtreActif();
@@ -61,19 +69,33 @@ export class FinesListPage implements OnInit {
   paiementEnCours     = signal(false);
 
   ngOnInit(): void {
-    this.chargerAmendes();
+    this.chargerAmendes(0);
   }
 
-  chargerAmendes(): void {
+  chargerAmendes(page: number = this.page()): void {
     this.loadingAmendes.set(true);
-    const url = this.estBibliothecaire
-      ? `${environment.apiUrl}/amendes`
-      : `${environment.apiUrl}/amendes/utilisateur/${this.utilisateurId}`;
+    const requete = this.estBibliothecaire
+      ? this.amendeService.getAmendes(page, this.taillePage())
+      : this.amendeService.getParUtilisateur(this.utilisateurId, page, this.taillePage());
 
-    this.http.get<Amende[]>(url).subscribe({
-      next: (data) => { this.amendes.set(data); this.loadingAmendes.set(false); },
+    requete.subscribe({
+      next: (reponse) => {
+        this.amendes.set(reponse.content);
+        this.page.set(reponse.number);
+        this.totalElements.set(reponse.totalElements);
+        this.totalPages.set(reponse.totalPages);
+        this.loadingAmendes.set(false);
+      },
       error: () => { this.erreur.set('Impossible de charger les amendes.'); this.loadingAmendes.set(false); }
     });
+  }
+
+  // ── Pagination ────────────────────────────────────
+  onPageChange(page: number): void { this.chargerAmendes(page); }
+
+  onSizeChange(taille: number): void {
+    this.taillePage.set(taille);
+    this.chargerAmendes(0);
   }
 
   // Ouvre le modal pour payer une amende
@@ -90,14 +112,7 @@ export class FinesListPage implements OnInit {
     if (!amende) return;
 
     this.paiementEnCours.set(true);
-    const params = new HttpParams()
-      .set('methodePaiement', this.methodePaiement());
-
-    this.http.post<Paiement>(
-      `${environment.apiUrl}/paiements/amende/${amende.id}`,
-      null,
-      { params }
-    ).subscribe({
+    this.amendeService.payerAmende(amende.id!, this.methodePaiement()).subscribe({
       next: () => {
         // Met à jour le statut de l'amende localement
         this.amendes.update(list =>
@@ -122,9 +137,7 @@ export class FinesListPage implements OnInit {
     this.amendeAAnnuler.set(null);
     if (!confirme || !amende) return;
 
-    this.http.patch<Amende>(
-      `${environment.apiUrl}/amendes/${amende.id}/annuler`, {}
-    ).subscribe({
+    this.amendeService.annulerAmende(amende.id!).subscribe({
       next: (updated) => {
         this.amendes.update(list =>
           list.map(a => a.id === updated.id ? updated : a)

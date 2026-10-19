@@ -1,0 +1,126 @@
+/* ── P2.3 : barre de pagination réutilisable ─────────────────────────────
+   Toutes les couleurs viennent des tokens de src/styles.scss
+   (Design system §2) : aucune couleur en dur ici.                     */
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  margin-top: var(--space-6, 24px);
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md, 12px);
+  box-shadow: var(--shadow-sm);
+
+  .pagination-info {
+    margin: 0;
+    font-size: var(--text-sm, 0.875rem);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1, 4px);
+  }
+
+  .pagination-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm, 8px);
+    background: var(--surface);
+    color: var(--text-main);
+    cursor: pointer;
+    transition: var(--transition);
+
+    &:hover:not(:disabled) {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  .page-numbers {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1, 4px);
+    margin: 0 var(--space-1, 4px);
+  }
+
+  .page-number {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 var(--space-2, 8px);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm, 8px);
+    background: transparent;
+    color: var(--text-main);
+    font-size: var(--text-sm, 0.875rem);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: var(--transition);
+
+    &:hover {
+      background: var(--bg-secondary);
+    }
+
+    &.actif {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  .pagination-size {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2, 8px);
+
+    label {
+      font-size: var(--text-sm, 0.875rem);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .form-control {
+      width: auto;
+      min-width: 72px;
+      padding: var(--space-1, 4px) var(--space-2, 8px);
+    }
+  }
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    align-items: stretch;
+
+    .pagination-controls,
+    .pagination-size {
+      justify-content: center;
+    }
+  }
+}

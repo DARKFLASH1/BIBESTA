@@ -8,7 +8,7 @@
         Gestion des emprunts
       </h1>
       <span class="compteur" *ngIf="!loading()">
-        {{ emprunts().length }} emprunt{{ emprunts().length > 1 ? 's' : '' }}
+        {{ totalElements() }} emprunt{{ totalElements() > 1 ? 's' : '' }}
       </span>
     </div>
     <div class="header-actions">
@@ -56,7 +56,7 @@
   <!-- ── ONGLETS ────────────────────────────────── -->
   <div class="onglets" *ngIf="!loading()">
     <button class="onglet" [class.actif]="filtreActif() === 'tous'"
-      (click)="filtreActif.set('tous')">Tous</button>
+      (click)="filtreActif.set('tous')">Tous ({{ emprunts().length }})</button>
     <button class="onglet" [class.actif]="filtreActif() === 'en_cours'"
       (click)="filtreActif.set('en_cours')">
       <svg lucideClock size="14"></svg> En cours
@@ -178,6 +178,17 @@
       </tbody>
     </table>
   </div>
+
+  <!-- ── PAGINATION (P2.3) ─────────────────────── -->
+  <app-pagination
+    *ngIf="!loading()"
+    [page]="page()"
+    [totalPages]="totalPages()"
+    [totalElements]="totalElements()"
+    [size]="taillePage()"
+    (pageChange)="onPageChange($event)"
+    (sizeChange)="onSizeChange($event)">
+  </app-pagination>
 
 </div>
 

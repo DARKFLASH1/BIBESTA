@@ -5,10 +5,11 @@ import {
   LucideUsers, LucidePlus, LucideX,
   LucidePencil, LucideSearch, LucideUser
 } from '@lucide/angular';
-import { HttpClient } from '@angular/common/http';
-import { environment } from '../../../../environments/environment';
+import { UtilisateurService } from './services/utilisateur.service';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { ConfirmationDialogComponent } from '../../../shared/confirmation-dialog/confirmation-dialog.component';
 import { Utilisateur } from '../../../core/models/entities.model';
+import { TAILLE_PAGE_DEFAUT } from '../../../core/models/page.model';
 
 interface UtilisateurForm {
   nom: string;
@@ -27,6 +28,7 @@ interface UtilisateurForm {
   standalone: true,
   imports: [
     ConfirmationDialogComponent,
+    PaginationComponent,
     CommonModule, FormsModule,
     LucideUsers, LucidePlus, LucideX,
     LucidePencil, LucideSearch, LucideUser
@@ -36,14 +38,19 @@ interface UtilisateurForm {
 })
 export class UsersListPage implements OnInit {
 
-  private http = inject(HttpClient);
-  private apiUrl = `${environment.apiUrl}/utilisateurs`;
+  private utilisateurService = inject(UtilisateurService);
 
   // ── État ──────────────────────────────────────────
   utilisateurs  = signal<Utilisateur[]>([]);
   loading       = signal(true);
   erreur        = signal('');
   recherche     = signal('');
+
+  // ── Pagination (P2.3) ─────────────────────────────
+  page          = signal(0);
+  taillePage    = signal(TAILLE_PAGE_DEFAUT);
+  totalElements = signal(0);
+  totalPages    = signal(0);
 
   // ── Filtre par rôle ───────────────────────────────
   filtreRole = signal<string>('tous');
@@ -89,14 +96,28 @@ export class UsersListPage implements OnInit {
 
   motDePasseVisible = false;
 
-  ngOnInit(): void { this.charger(); }
+  ngOnInit(): void { this.charger(0); }
 
-  charger(): void {
+  charger(page: number = this.page()): void {
     this.loading.set(true);
-    this.http.get<Utilisateur[]>(this.apiUrl).subscribe({
-      next: (data) => { this.utilisateurs.set(data); this.loading.set(false); },
+    this.utilisateurService.getUtilisateurs(page, this.taillePage()).subscribe({
+      next: (reponse) => {
+        this.utilisateurs.set(reponse.content);
+        this.page.set(reponse.number);
+        this.totalElements.set(reponse.totalElements);
+        this.totalPages.set(reponse.totalPages);
+        this.loading.set(false);
+      },
       error: () => { this.erreur.set('Impossible de charger les utilisateurs.'); this.loading.set(false); }
     });
+  }
+
+  // ── Pagination ────────────────────────────────────
+  onPageChange(page: number): void { this.charger(page); }
+
+  onSizeChange(taille: number): void {
+    this.taillePage.set(taille);
+    this.charger(0);
   }
 
   ouvrirModalAjout(): void {
@@ -135,9 +156,7 @@ export class UsersListPage implements OnInit {
 
     if (this.modeEdition() && this.userEnCours()) {
       // Modification
-      this.http.put<Utilisateur>(
-        `${this.apiUrl}/${this.userEnCours()}`, this.form
-      ).subscribe({
+      this.utilisateurService.modifier(this.userEnCours()!, this.form).subscribe({
         next: (updated) => {
           this.utilisateurs.update(list =>
             list.map(u => u.id === updated.id ? updated : u)
@@ -152,11 +171,13 @@ export class UsersListPage implements OnInit {
       });
     } else {
       // Création
-      this.http.post<Utilisateur>(this.apiUrl, this.form).subscribe({
-        next: (nouveau) => {
-          this.utilisateurs.update(list => [nouveau, ...list]);
+      this.utilisateurService.creer(this.form).subscribe({
+        next: () => {
+          // Le serveur trie par nom : on recharge la page courante pour
+          // afficher l'utilisateur au bon endroit.
           this.sauvegarde.set(false);
           this.fermerModal();
+          this.charger(this.page());
         },
         error: (err) => {
           this.erreur.set(err.error?.message || 'Erreur lors de la création.');
@@ -175,8 +196,15 @@ export class UsersListPage implements OnInit {
     this.utilisateurASupprimer.set(null);
     if (!confirme || !u) return;
 
-    this.http.delete(`${this.apiUrl}/${u.id}`).subscribe({
-      next: () => this.utilisateurs.update(list => list.filter(x => x.id !== u.id)),
+    this.utilisateurService.supprimer(u.id!).subscribe({
+      next: () => {
+        this.totalElements.update(n => Math.max(0, n - 1));
+        if (this.utilisateurs().length === 1 && this.page() > 0) {
+          this.charger(this.page() - 1);
+        } else {
+          this.utilisateurs.update(list => list.filter(x => x.id !== u.id));
+        }
+      },
       error: (err) => this.erreur.set(err.error?.message || 'Erreur lors de la suppression.')
     });
   }

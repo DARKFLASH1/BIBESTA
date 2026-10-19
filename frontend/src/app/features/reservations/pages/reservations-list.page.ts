@@ -8,9 +8,10 @@ import {
 import { ReservationService, type Reservation } from './services/reservation.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { LivreService } from '../../books/books-list/service/livre.service';
+import { UtilisateurService } from '../../users/pages/services/utilisateur.service';
 import { Livre, Utilisateur } from '../../../core/models/entities.model';
-import { HttpClient } from '@angular/common/http';
-import { environment } from '../../../../environments/environment';
+import { TAILLE_LISTE_COMPLETE, TAILLE_PAGE_DEFAUT } from '../../../core/models/page.model';
+import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { ConfirmationDialogComponent } from '../../../shared/confirmation-dialog/confirmation-dialog.component';
 
 @Component({
@@ -18,6 +19,7 @@ import { ConfirmationDialogComponent } from '../../../shared/confirmation-dialog
   standalone: true,
   imports: [
     ConfirmationDialogComponent,
+    PaginationComponent,
     CommonModule, FormsModule,
     LucideCalendarClock, LucideClock, LucideCheckCircle2,
 LucideX, LucidePlus, LucideBell
@@ -30,7 +32,7 @@ export class ReservationsListPage implements OnInit {
   private reservationService = inject(ReservationService);
   private authService        = inject(AuthService);
   private livreService       = inject(LivreService);
-  private http               = inject(HttpClient);
+  private utilisateurService = inject(UtilisateurService);
 
   reservations  = signal<Reservation[]>([]);
   loading       = signal(true);
@@ -39,6 +41,12 @@ export class ReservationsListPage implements OnInit {
   confirmationEnCours = signal<number | null>(null);
   reservationAAnnuler   = signal<Reservation | null>(null);
   reservationAConfirmer = signal<Reservation | null>(null);
+
+  // ── Pagination (P2.3) ─────────────────────────────
+  page          = signal(0);
+  taillePage    = signal(TAILLE_PAGE_DEFAUT);
+  totalElements = signal(0);
+  totalPages    = signal(0);
 
   // Modal
   modalOuvert  = signal(false);
@@ -68,35 +76,50 @@ export class ReservationsListPage implements OnInit {
     this.reservations().filter(r => r.statut === 'ANNULEE').length);
 
   ngOnInit(): void {
-    this.charger();
+    this.charger(0);
     if (this.estBibliothecaire) {
       this.chargerUtilisateurs();
     }
     this.chargerLivres();
   }
 
-  charger(): void {
+  charger(page: number = this.page()): void {
     this.loading.set(true);
     const obs = this.estBibliothecaire
-      ? this.reservationService.getTous()
-      : this.reservationService.getParUtilisateur(this.utilisateurId);
+      ? this.reservationService.getTous(page, this.taillePage())
+      : this.reservationService.getParUtilisateur(this.utilisateurId, page, this.taillePage());
 
     obs.subscribe({
-      next: (data) => { this.reservations.set(data); this.loading.set(false); },
+      next: (reponse) => {
+        this.reservations.set(reponse.content);
+        this.page.set(reponse.number);
+        this.totalElements.set(reponse.totalElements);
+        this.totalPages.set(reponse.totalPages);
+        this.loading.set(false);
+      },
       error: () => { this.erreur.set('Impossible de charger les réservations.'); this.loading.set(false); }
     });
   }
 
+  // ── Pagination ────────────────────────────────────
+  onPageChange(page: number): void { this.charger(page); }
+
+  onSizeChange(taille: number): void {
+    this.taillePage.set(taille);
+    this.charger(0);
+  }
+
   chargerLivres(): void {
-    this.livreService.getTousLesLivres().subscribe({
-      next: (data) => this.livres.set(data),
+    // Liste déroulante : chargement « complet » borné
+    this.livreService.getTousLesLivres(0, TAILLE_LISTE_COMPLETE).subscribe({
+      next: (reponse) => this.livres.set(reponse.content),
       error: () => this.erreur.set('Impossible de charger les livres.')
     });
   }
 
   chargerUtilisateurs(): void {
-    this.http.get<Utilisateur[]>(`${environment.apiUrl}/utilisateurs`).subscribe({
-      next: (data) => this.utilisateurs.set(data),
+    this.utilisateurService.getUtilisateurs(0, TAILLE_LISTE_COMPLETE).subscribe({
+      next: (reponse) => this.utilisateurs.set(reponse.content),
       error: () => this.erreur.set('Impossible de charger les utilisateurs.')
     });
   }
@@ -118,10 +141,10 @@ export class ReservationsListPage implements OnInit {
 
     this.sauvegarde.set(true);
     this.reservationService.creer(utilisateurId, livreId).subscribe({
-      next: (nouvelle) => {
-        this.reservations.update(list => [nouvelle, ...list]);
+      next: () => {
         this.sauvegarde.set(false);
         this.fermerModal();
+        this.charger(this.page());
       },
       error: (err) => {
         this.erreur.set(err.error?.message || 'Erreur lors de la réservation.');

@@ -1,0 +1,57 @@
+<nav class="pagination" aria-label="Pagination" *ngIf="!aucunResultat()">
+
+  <!-- ── Intervalle affiché ─────────────────────────────────────────── -->
+  <p class="pagination-info" aria-live="polite">
+    {{ libelleIntervalle() }}
+  </p>
+
+  <!-- ── Contrôles de page ─────────────────────────────────────────── -->
+  <div class="pagination-controls" role="group" aria-label="Navigation entre les pages">
+
+    <button type="button"
+      class="pagination-btn"
+      (click)="precedente()"
+      [disabled]="estPremiere()"
+      aria-label="Page précédente"
+      title="Page précédente">
+      <svg lucideChevronLeft [size]="16"></svg>
+    </button>
+
+    <div class="page-numbers">
+      <button type="button"
+        *ngFor="let numero of numerosPage()"
+        class="page-number"
+        [class.actif]="numero === page()"
+        [attr.aria-current]="numero === page() ? 'page' : null"
+        [attr.aria-label]="'Page ' + (numero + 1)"
+        (click)="allerA(numero)">
+        {{ numero + 1 }}
+      </button>
+    </div>
+
+    <button type="button"
+      class="pagination-btn"
+      (click)="suivante()"
+      [disabled]="estDerniere()"
+      aria-label="Page suivante"
+      title="Page suivante">
+      <svg lucideChevronRight [size]="16"></svg>
+    </button>
+
+  </div>
+
+  <!-- ── Sélecteur de taille de page ───────────────────────────────── -->
+  <div class="pagination-size" *ngIf="afficherSelecteurTaille()">
+    <label for="taille-page">Par page</label>
+    <select id="taille-page"
+      class="form-control"
+      [value]="size()"
+      (change)="changerTaille($event)"
+      aria-label="Nombre d'éléments par page">
+      <option *ngFor="let taille of taillesDisponibles()" [value]="taille">
+        {{ taille }}
+      </option>
+    </select>
+  </div>
+
+</nav>

@@ -17,7 +17,7 @@
   <div class="onglets" *ngIf="!loading()">
     <button class="onglet" [class.actif]="filtreActif() === 'tous'"
       (click)="filtreActif.set('tous')">
-      Tous ({{ emprunts().length }})
+      Tous ({{ totalElements() }})
     </button>
     <button class="onglet" [class.actif]="filtreActif() === 'en_cours'"
       (click)="filtreActif.set('en_cours')">
@@ -122,6 +122,17 @@
 
     </div>
   </div>
+
+  <!-- ── PAGINATION (P2.3) ─────────────────────── -->
+  <app-pagination
+    *ngIf="!loading()"
+    [page]="page()"
+    [totalPages]="totalPages()"
+    [totalElements]="totalElements()"
+    [size]="taillePage()"
+    (pageChange)="onPageChange($event)"
+    (sizeChange)="onSizeChange($event)">
+  </app-pagination>
 
 </div>
 
