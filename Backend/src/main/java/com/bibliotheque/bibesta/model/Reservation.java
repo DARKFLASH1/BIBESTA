@@ -20,7 +20,18 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "reservation")
+// ── P2.3 : index des colonnes de filtre/tri de la pagination ─────────────
+//  • idx_reservation_utilisateur_statut : GET /reservations?utilisateurId=…[&statut=…]
+//    (couvre aussi utilisateur_id seul = préfixe gauche)
+//  • idx_reservation_livre_statut_date : file d'attente d'un livre
+//    (findByLivreIdAndStatutOrderByDateReservationAsc = FIFO) ; couvre aussi
+//    livre_id seul et (livre_id, statut)
+//  • idx_reservation_statut : GET /reservations?statut=… (+ COUNT)
+@Table(name = "reservation", indexes = {
+        @Index(name = "idx_reservation_utilisateur_statut", columnList = "utilisateur_id, statut"),
+        @Index(name = "idx_reservation_livre_statut_date", columnList = "livre_id, statut, dateReservation"),
+        @Index(name = "idx_reservation_statut", columnList = "statut")
+})
 public class Reservation {
 
     @Id

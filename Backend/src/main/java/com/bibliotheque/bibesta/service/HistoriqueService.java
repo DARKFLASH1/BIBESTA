@@ -7,6 +7,8 @@ import com.bibliotheque.bibesta.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -21,9 +23,11 @@ public class HistoriqueService {
     private final LivreRepository livreRepository;
     private final ReservationRepository reservationRepository;
 
-    // Tout l'historique
-    public List<Historique> findAll() {
-        return historiqueRepository.findAll();
+    // Une PAGE de tout l'historique (GET /historique).
+    // Journal d'audit : la table ne cesse de grossir, c'est le cas d'usage
+    // typique de la pagination.
+    public Page<Historique> findAll(Pageable pageable) {
+        return historiqueRepository.findAll(pageable);
     }
 
     // Un historique par id
@@ -31,20 +35,20 @@ public class HistoriqueService {
         return historiqueRepository.findById(id);
     }
 
-    // Historique d'un utilisateur
-    public List<Historique> findByUtilisateurId(Integer utilisateurId) {
+    // Historique d'un utilisateur (paginé)
+    public Page<Historique> findByUtilisateurId(Integer utilisateurId, Pageable pageable) {
         return historiqueRepository
-                .findByUtilisateurIdOrderByDateMouvementDesc(utilisateurId);
+                .findByUtilisateurIdOrderByDateMouvementDesc(utilisateurId, pageable);
     }
 
-    // Historique d'un livre
-    public List<Historique> findByLivreId(Integer livreId) {
+    // Historique d'un livre (paginé)
+    public Page<Historique> findByLivreId(Integer livreId, Pageable pageable) {
         return historiqueRepository
-                .findByLivreIdOrderByDateMouvementDesc(livreId);
+                .findByLivreIdOrderByDateMouvementDesc(livreId, pageable);
     }
 
-    // Historique par type
-    public List<Historique> findByType(String type) {
+    // Historique par type (paginé)
+    public Page<Historique> findByType(String type, Pageable pageable) {
         // Le paramètre d'entrée reste une String (chemin d'URL) mais l'entité
         // Historique.type est un enum : la conversion doit être explicite, sinon
         // Hibernate lève QueryArgumentException (binding String → enum).
@@ -55,7 +59,7 @@ public class HistoriqueService {
             throw new BusinessException("Type d'historique inconnu : " + type);
         }
         return historiqueRepository
-                .findByTypeOrderByDateMouvementDesc(typeEnum);
+                .findByTypeOrderByDateMouvementDesc(typeEnum, pageable);
     }
 
     // ENREGISTRER UN MOUVEMENT

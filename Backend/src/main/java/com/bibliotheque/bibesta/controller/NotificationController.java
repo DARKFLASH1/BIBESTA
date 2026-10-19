@@ -7,11 +7,14 @@ import com.bibliotheque.bibesta.model.Notification;
 import com.bibliotheque.bibesta.security.SecurityUtils;
 import com.bibliotheque.bibesta.service.NotificationService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
 
 @RestController
 @RequestMapping("/notifications")
@@ -21,30 +24,26 @@ public class NotificationController {
     private final NotificationService notificationService;
     private final Mapper mapper;
 
-    // Toutes les notifications d'un utilisateur
+    // Toutes les notifications d'un utilisateur (paginées)
     @GetMapping("/utilisateur/{utilisateurId}")
-    public ResponseEntity<List<NotificationResponse>> findByUtilisateur(
-            @PathVariable Integer utilisateurId) {
+    public ResponseEntity<Page<NotificationResponse>> findByUtilisateur(
+            @PathVariable Integer utilisateurId,
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
         SecurityUtils.verifierAccesPropriete(utilisateurId);
-        List<NotificationResponse> reponses = notificationService
-                .findByUtilisateurId(utilisateurId)
-                .stream()
-                .map(mapper::toNotificationResponse)
-                .toList();
-        return ResponseEntity.ok(reponses);
+        return ResponseEntity.ok(mapper.toPageResponse(
+                notificationService.findByUtilisateurId(utilisateurId, pageable),
+                mapper::toNotificationResponse));
     }
 
-    // Notifications non lues d'un utilisateur
+    // Notifications non lues d'un utilisateur (paginées)
     @GetMapping("/utilisateur/{utilisateurId}/non-lues")
-    public ResponseEntity<List<NotificationResponse>> findNonLues(
-            @PathVariable Integer utilisateurId) {
+    public ResponseEntity<Page<NotificationResponse>> findNonLues(
+            @PathVariable Integer utilisateurId,
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
         SecurityUtils.verifierAccesPropriete(utilisateurId);
-        List<NotificationResponse> reponses = notificationService
-                .findNonLues(utilisateurId)
-                .stream()
-                .map(mapper::toNotificationResponse)
-                .toList();
-        return ResponseEntity.ok(reponses);
+        return ResponseEntity.ok(mapper.toPageResponse(
+                notificationService.findNonLues(utilisateurId, pageable),
+                mapper::toNotificationResponse));
     }
 
     // Nombre de notifications non lues (badge Angular)

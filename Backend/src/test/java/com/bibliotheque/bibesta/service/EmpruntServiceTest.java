@@ -10,6 +10,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -93,12 +97,32 @@ class EmpruntServiceTest {
     @Test
     void testFindAll() {
         List<Emprunt> emprunts = List.of(new Emprunt(), new Emprunt());
-        when(empruntRepository.findAll()).thenReturn(emprunts);
+        Pageable pageable = PageRequest.of(0, 20);
+        when(empruntRepository.findAll(pageable)).thenReturn(new PageImpl<>(emprunts));
 
-        List<Emprunt> result = empruntService.findAll();
+        Page<Emprunt> result = empruntService.findAll(pageable);
 
-        assertEquals(2, result.size());
-        verify(empruntRepository, times(1)).findAll();
+        assertEquals(2, result.getContent().size());
+        assertEquals(2, result.getTotalElements());
+        verify(empruntRepository, times(1)).findAll(pageable);
+    }
+
+    // P2.3 : les listes d'emprunts d'un utilisateur sont paginées — la
+    // métadonnée de pagination doit être propagée telle quelle.
+    @Test
+    void testFindByUtilisateurId_pagine() {
+        List<Emprunt> emprunts = List.of(new Emprunt(), new Emprunt(), new Emprunt());
+        Pageable pageable = PageRequest.of(0, 2);
+        when(empruntRepository.findByUtilisateurId(1, pageable))
+                .thenReturn(new PageImpl<>(emprunts.subList(0, 2), pageable, 3));
+
+        Page<Emprunt> result = empruntService.findByUtilisateurId(1, pageable);
+
+        assertEquals(2, result.getContent().size(), "content = LIMIT de la page");
+        assertEquals(3, result.getTotalElements(), "totalElements = COUNT SQL");
+        assertEquals(2, result.getTotalPages());
+        assertEquals(0, result.getNumber());
+        assertTrue(result.hasNext());
     }
 
     @Test

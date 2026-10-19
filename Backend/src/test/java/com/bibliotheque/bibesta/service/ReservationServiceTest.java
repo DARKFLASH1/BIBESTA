@@ -9,6 +9,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -135,12 +139,15 @@ class ReservationServiceTest {
 
     @Test
     void testGetReservationsParUtilisateur() {
-        when(reservationRepository.findByUtilisateurIdAndStatut(1, Reservation.Statut.EN_ATTENTE))
-                .thenReturn(List.of(new Reservation()));
+        Pageable pageable = PageRequest.of(0, 20);
+        when(reservationRepository.findByUtilisateurIdAndStatut(
+                1, Reservation.Statut.EN_ATTENTE, pageable))
+                .thenReturn(new PageImpl<>(List.of(new Reservation()), pageable, 1));
 
-        List<Reservation> result = reservationService.findEnAttenteByUtilisateurId(1);
+        Page<Reservation> result = reservationService.findEnAttenteByUtilisateurId(1, pageable);
 
         assertNotNull(result);
-        assertEquals(1, result.size());
+        assertEquals(1, result.getContent().size());
+        assertEquals(1, result.getTotalElements());
     }
 }

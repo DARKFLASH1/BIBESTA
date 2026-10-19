@@ -349,10 +349,15 @@ class FetchPlanIntegrityTest {
     }
 
     @Test
-    @DisplayName("Paiements d'un utilisateur (2 branches LEFT JOIN FETCH) : 1 requête")
+    @DisplayName("Paiements d'un utilisateur (2 branches LEFT JOIN FETCH) : 2 requêtes max")
     void paiements_utilisateur_sans_n_plus_1() {
-        assertSingleQuery("paiementRepository.findAllByUtilisateurId()",
-                () -> paiementRepository.findAllByUtilisateurId(utilisateurId));
+        // P2.3 : la liste non paginée a été remplacée par Page<>. On vérifie
+        // donc 2 requêtes max (page + COUNT quand la page est pleine) — jamais
+        // une requête par paiement (N+1).
+        long n = countStatements(() -> paiementRepository
+                .findAllByUtilisateurId(utilisateurId, PageRequest.of(0, 2)));
+        assertTrue(n <= 2,
+                "findAllByUtilisateurId doit tenir en 2 requêtes max (trouvé " + n + ")");
     }
 
     @Test
@@ -545,6 +550,78 @@ class FetchPlanIntegrityTest {
         Page<Livre> livres = livreRepository.findByActifTrue(PageRequest.of(0, PAGE_SIZE));
         assertEquals(PAGE_SIZE, livres.getContent().size());
         assertTrue(countStatements(() -> utilisateurRepository.findAll(PageRequest.of(0, PAGE_SIZE))) <= 2);
+    }
+
+    // ── P2.3 : variantes filtrées paginées (page + count, jamais de N+1) ──
+
+    @Test
+    @DisplayName("Page<Emprunt> filtrées (utilisateur/statut/retard) : 2 requêtes max")
+    void pages_emprunts_filtrees_deux_requetes_max() {
+        PageRequest p = PageRequest.of(0, PAGE_SIZE);
+        assertTrue(countStatements(() -> empruntRepository
+                .findByUtilisateurId(utilisateurId, p)) <= 2);
+        assertTrue(countStatements(() -> empruntRepository
+                .findByUtilisateurIdAndStatut(utilisateurId, Emprunt.Statut.EN_COURS, p)) <= 2);
+        assertTrue(countStatements(() -> empruntRepository
+                .findByStatutAndDateRetourPrevueBefore(
+                        Emprunt.Statut.EN_COURS, LocalDate.now(), p)) <= 2);
+    }
+
+    @Test
+    @DisplayName("Pages filtrées réservations/amendes/notifications/historique/paiements : 2 requêtes max")
+    void pages_filtrees_deux_requetes_max() {
+        PageRequest p = PageRequest.of(0, PAGE_SIZE);
+        assertTrue(countStatements(() -> reservationRepository
+                .findByUtilisateurIdAndStatut(
+                        utilisateurId, Reservation.Statut.EN_ATTENTE, p)) <= 2);
+        assertTrue(countStatements(() -> amendeRepository
+                .findByEmpruntUtilisateurIdAndStatut(
+                        utilisateurId, Amende.Statut.EN_ATTENTE, p)) <= 2);
+        assertTrue(countStatements(() -> notificationRepository
+                .findByUtilisateurIdAndStatut(
+                        utilisateurId, Notification.Statut.NON_LU, p)) <= 2);
+        assertTrue(countStatements(() -> historiqueRepository
+                .findByUtilisateurIdOrderByDateMouvementDesc(utilisateurId, p)) <= 2);
+        assertTrue(countStatements(() -> historiqueRepository
+                .findByTypeOrderByDateMouvementDesc(Historique.Type.EMPRUNT, p)) <= 2);
+        assertTrue(countStatements(() -> paiementRepository
+                .findAllByUtilisateurId(utilisateurId, p)) <= 2);
+    }
+
+    @Test
+    @DisplayName("Page<Emprunt> : LIMIT/OFFSET présents dans le SQL (aucune pagination en mémoire)")
+    void pagination_appliquee_dans_le_sql() {
+        // Garde-fou : une pagination Hibernate « en mémoire » (tout charger puis
+        // tronquer) passerait les tests de nombre de pages, mais serait un
+        // désastre en production. On vérifie donc la FORME du SQL émis.
+        SqlCapture.reset();
+        empruntRepository.findAll(PageRequest.of(0, PAGE_SIZE));
+        List<String> sqls = SqlCapture.statements();
+
+        boolean pagineEnSql = sqls.stream().anyMatch(s -> {
+            String l = s.toLowerCase();
+            return l.contains("from emprunt")
+                    && (l.contains("limit") || l.contains("offset") || l.contains("fetch first"));
+        });
+        assertTrue(pagineEnSql,
+                "La requête de page doit porter LIMIT/OFFSET : " + sqls);
+    }
+
+    @Test
+    @DisplayName("Page<Emprunt> : totalElements/totalPages proviennent du COUNT SQL")
+    void page_emprunts_metadonnees_de_pagination() {
+        Page<Emprunt> page = empruntRepository.findAll(
+                PageRequest.of(0, 1, org.springframework.data.domain.Sort.by(
+                        org.springframework.data.domain.Sort.Direction.DESC, "id")));
+
+        assertEquals(1, page.getContent().size(), "LIMIT=1 → 1 seul emprunt matérialisé");
+        assertEquals(0, page.getNumber(), "page 0-based");
+        assertEquals(1, page.getSize());
+        assertTrue(page.isFirst());
+        assertTrue(page.getTotalElements() >= 2,
+                "le COUNT SQL porte sur toute la table, pas seulement la page");
+        // size=1 → totalPages == totalElements (borne supérieure du nombre de pages)
+        assertEquals(page.getTotalElements(), page.getTotalPages());
     }
 
     @Test

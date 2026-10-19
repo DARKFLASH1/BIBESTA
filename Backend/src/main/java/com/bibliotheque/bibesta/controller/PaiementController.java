@@ -6,11 +6,14 @@ import com.bibliotheque.bibesta.model.Paiement;
 import com.bibliotheque.bibesta.security.SecurityUtils;
 import com.bibliotheque.bibesta.service.PaiementService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
 
 @RestController
 @RequestMapping("/paiements")
@@ -20,14 +23,14 @@ public class PaiementController {
     private final PaiementService paiementService;
     private final Mapper mapper;
 
+    // GET /api/paiements?page=0&size=20 → page de paiements
     @GetMapping
     @PreAuthorize("hasRole('BIBLIOTHECAIRE')")
-    public ResponseEntity<List<PaiementResponse>> findAll() {
-        List<PaiementResponse> reponses = paiementService.findAll()
-                .stream()
-                .map(mapper::toPaiementResponse)
-                .toList();
-        return ResponseEntity.ok(reponses);
+    public ResponseEntity<Page<PaiementResponse>> findAll(
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
+        return ResponseEntity.ok(mapper.toPageResponse(
+                paiementService.findAll(pageable),
+                mapper::toPaiementResponse));
     }
 
     @GetMapping("/{id}")
@@ -39,18 +42,16 @@ public class PaiementController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // Paiements d'un utilisateur
+    // Paiements d'un utilisateur (paginés)
     // Accessible à l'utilisateur lui-même OU au bibliothécaire
     @GetMapping("/utilisateur/{utilisateurId}")
-    public ResponseEntity<List<PaiementResponse>> findByUtilisateur(
-            @PathVariable Integer utilisateurId) {
+    public ResponseEntity<Page<PaiementResponse>> findByUtilisateur(
+            @PathVariable Integer utilisateurId,
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
         SecurityUtils.verifierAccesPropriete(utilisateurId);
-        List<PaiementResponse> reponses = paiementService
-                .findByUtilisateurId(utilisateurId)
-                .stream()
-                .map(mapper::toPaiementResponse)
-                .toList();
-        return ResponseEntity.ok(reponses);
+        return ResponseEntity.ok(mapper.toPageResponse(
+                paiementService.findByUtilisateurId(utilisateurId, pageable),
+                mapper::toPaiementResponse));
     }
 
     @PostMapping("/abonnement/{abonnementId}")

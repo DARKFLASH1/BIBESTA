@@ -20,7 +20,26 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "emprunt")
+// ── P2.3 : index des colonnes de FILTRE / TRI de la pagination ────────────
+// Source de vérité du DDL : Hibernate les crée avec ddl-auto=update (dev,
+// Docker) et create-drop (tests H2). Aucune migration Flyway n'existe encore.
+//  • idx_emprunt_utilisateur_statut : GET /emprunts?utilisateurId=…[&statut=…]
+//    Index composite → couvre AUSSI utilisateur_id seul (préfixe gauche),
+//    donc pas besoin d'un index dédié sur la seule colonne utilisateur_id.
+//  • idx_emprunt_statut             : GET /emprunts?statut=… (+ les COUNT)
+//  • idx_emprunt_statut_retour_prevue : findByStatutAndDateRetourPrevueBefore
+//    (écran « retards », tâche planifiée)
+//  • idx_emprunt_exemplaire_statut  : existsByExemplaireIdAndStatut (contrôle
+//    de disponibilité exécuté à chaque emprunt)
+//  • idx_emprunt_date_debut         : tri par défaut de la liste (date récente)
+// ⚠️ Utiliser les noms de COLONNES physiques (@Column/name), pas les champs Java.
+@Table(name = "emprunt", indexes = {
+        @Index(name = "idx_emprunt_utilisateur_statut", columnList = "utilisateur_id, statut"),
+        @Index(name = "idx_emprunt_statut", columnList = "statut"),
+        @Index(name = "idx_emprunt_statut_retour_prevue", columnList = "statut, dateRetourPrevue"),
+        @Index(name = "idx_emprunt_exemplaire_statut", columnList = "exemplaire_id, statut"),
+        @Index(name = "idx_emprunt_date_debut", columnList = "dateDebut")
+})
 public class Emprunt {
 
     @Id

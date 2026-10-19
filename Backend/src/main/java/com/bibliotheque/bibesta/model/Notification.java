@@ -20,7 +20,16 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "notification")
+// ── P2.3 : index de pagination ───────────────────────────────────────────
+//  • idx_notification_utilisateur_statut : GET /notifications/utilisateur/{id}
+//    ?statut=NON_LU (liste + COUNT du badge) — couvre aussi utilisateur_id seul
+//  • idx_notification_utilisateur_date   : tri chronologique par utilisateur
+//  • idx_notification_statut             : filtre global par statut
+@Table(name = "notification", indexes = {
+        @Index(name = "idx_notification_utilisateur_statut", columnList = "utilisateur_id, statut"),
+        @Index(name = "idx_notification_utilisateur_date", columnList = "utilisateur_id, date"),
+        @Index(name = "idx_notification_statut", columnList = "statut")
+})
 public class Notification {
 
     @Id

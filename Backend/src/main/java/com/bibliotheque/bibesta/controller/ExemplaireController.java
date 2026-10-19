@@ -8,6 +8,10 @@ import com.bibliotheque.bibesta.model.Exemplaire.StatutDisponibilite;
 import com.bibliotheque.bibesta.service.ExemplaireService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -22,14 +26,13 @@ public class ExemplaireController {
     private final ExemplaireService exemplaireService;
     private final Mapper mapper;
 
-    // GET /api/exemplaires → tous les exemplaires
+    // GET /api/exemplaires?page=0&size=20 → page d'exemplaires
     @GetMapping
-    public ResponseEntity<List<ExemplaireResponse>> findAll() {
-        List<ExemplaireResponse> reponses = exemplaireService.findAll()
-                .stream()
-                .map(mapper::toExemplaireResponse)
-                .toList();
-        return ResponseEntity.ok(reponses);
+    public ResponseEntity<Page<ExemplaireResponse>> findAll(
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
+        return ResponseEntity.ok(mapper.toPageResponse(
+                exemplaireService.findAll(pageable),
+                mapper::toExemplaireResponse));
     }
 
     // GET /api/exemplaires/1 → un exemplaire par id
@@ -41,18 +44,20 @@ public class ExemplaireController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // GET /api/exemplaires/livre/1 → tous les exemplaires d'un livre
+    // GET /api/exemplaires/livre/1?page=0&size=20 → page des exemplaires d'un livre
     @GetMapping("/livre/{livreId}")
-    public ResponseEntity<List<ExemplaireResponse>> findByLivreId(
-            @PathVariable Integer livreId) {
-        List<ExemplaireResponse> reponses = exemplaireService.findByLivreId(livreId)
-                .stream()
-                .map(mapper::toExemplaireResponse)
-                .toList();
-        return ResponseEntity.ok(reponses);
+    public ResponseEntity<Page<ExemplaireResponse>> findByLivreId(
+            @PathVariable Integer livreId,
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.ASC) Pageable pageable) {
+        return ResponseEntity.ok(mapper.toPageResponse(
+                exemplaireService.findByLivreId(livreId, pageable),
+                mapper::toExemplaireResponse));
     }
 
     // GET /api/exemplaires/livre/1/disponibles → exemplaires disponibles d'un livre
+    // (VOLONTAIREMENT NON PAGINÉ : liste bornée par le nombre d'exemplaires d'un
+    // livre, consommée par le sélecteur de la page « emprunts » qui doit
+    // afficher toutes les copies disponibles d'un coup.)
     @GetMapping("/livre/{livreId}/disponibles")
     public ResponseEntity<List<ExemplaireResponse>> findDisponibles(
             @PathVariable Integer livreId) {

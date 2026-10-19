@@ -6,11 +6,14 @@ import com.bibliotheque.bibesta.model.Amende;
 import com.bibliotheque.bibesta.security.SecurityUtils;
 import com.bibliotheque.bibesta.service.AmendeService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
 
 @RestController
 @RequestMapping("/amendes")
@@ -20,14 +23,14 @@ public class AmendeController {
     private final AmendeService amendeService;
     private final Mapper mapper;
 
+    // GET /api/amendes?page=0&size=20 → page d'amendes
     @GetMapping
     @PreAuthorize("hasRole('BIBLIOTHECAIRE')")
-    public ResponseEntity<List<AmendeResponse>> findAll() {
-        List<AmendeResponse> reponses = amendeService.findAll()
-                .stream()
-                .map(mapper::toAmendeResponse)
-                .toList();
-        return ResponseEntity.ok(reponses);
+    public ResponseEntity<Page<AmendeResponse>> findAll(
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
+        return ResponseEntity.ok(mapper.toPageResponse(
+                amendeService.findAll(pageable),
+                mapper::toAmendeResponse));
     }
 
     @GetMapping("/{id}")
@@ -39,31 +42,27 @@ public class AmendeController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // Amendes d'un utilisateur
+    // Amendes d'un utilisateur (paginées)
     // Accessible à l'utilisateur lui-même OU au bibliothécaire
     @GetMapping("/utilisateur/{utilisateurId}")
-    public ResponseEntity<List<AmendeResponse>> findByUtilisateur(
-            @PathVariable Integer utilisateurId) {
+    public ResponseEntity<Page<AmendeResponse>> findByUtilisateur(
+            @PathVariable Integer utilisateurId,
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
         SecurityUtils.verifierAccesPropriete(utilisateurId);
-        List<AmendeResponse> reponses = amendeService
-                .findByUtilisateurId(utilisateurId)
-                .stream()
-                .map(mapper::toAmendeResponse)
-                .toList();
-        return ResponseEntity.ok(reponses);
+        return ResponseEntity.ok(mapper.toPageResponse(
+                amendeService.findByUtilisateurId(utilisateurId, pageable),
+                mapper::toAmendeResponse));
     }
 
-    // Amendes non payées d'un utilisateur
+    // Amendes non payées d'un utilisateur (paginées)
     @GetMapping("/utilisateur/{utilisateurId}/en-attente")
-    public ResponseEntity<List<AmendeResponse>> findEnAttente(
-            @PathVariable Integer utilisateurId) {
+    public ResponseEntity<Page<AmendeResponse>> findEnAttente(
+            @PathVariable Integer utilisateurId,
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
         SecurityUtils.verifierAccesPropriete(utilisateurId);
-        List<AmendeResponse> reponses = amendeService
-                .findEnAttenteByUtilisateurId(utilisateurId)
-                .stream()
-                .map(mapper::toAmendeResponse)
-                .toList();
-        return ResponseEntity.ok(reponses);
+        return ResponseEntity.ok(mapper.toPageResponse(
+                amendeService.findEnAttenteByUtilisateurId(utilisateurId, pageable),
+                mapper::toAmendeResponse));
     }
 
     @PostMapping("/emprunt/{empruntId}")

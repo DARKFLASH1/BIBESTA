@@ -222,14 +222,73 @@ class ApiDtoContractTest {
     // ─────────────────────────────────────────────────────────────────────
 
     @Test
-    @DisplayName("GET /emprunts : clés plates attendues par le frontend")
+    @DisplayName("GET /emprunts : clés plates attendues par le frontend (dans content)")
     void emprunts_contrat_json() throws Exception {
         mockMvc.perform(get("/emprunts").header(HttpHeaders.AUTHORIZATION, tokenBiblio))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].utilisateurId").exists())
-                .andExpect(jsonPath("$[0].utilisateurNom").exists())
-                .andExpect(jsonPath("$[0].livreTitre").exists())
-                .andExpect(jsonPath("$[0].exemplaireNumero").exists());
+                .andExpect(jsonPath("$.content[0].utilisateurId").exists())
+                .andExpect(jsonPath("$.content[0].utilisateurNom").exists())
+                .andExpect(jsonPath("$.content[0].livreTitre").exists())
+                .andExpect(jsonPath("$.content[0].exemplaireNumero").exists());
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // P2.3 : contrat de pagination (Spring Data Page → PageResponse Angular)
+    // ─────────────────────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("GET /emprunts?page=0&size=1 : structure Page complète + LIMIT respecté")
+    void emprunts_page_contrat_json() throws Exception {
+        mockMvc.perform(get("/emprunts")
+                .param("page", "0")
+                .param("size", "1")
+                .header(HttpHeaders.AUTHORIZATION, tokenBiblio))
+                .andExpect(status().isOk())
+                // Contenu de la page (LIMIT appliqué côté SQL)
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                // Métadonnées lues par PageResponse<T> côté Angular
+                .andExpect(jsonPath("$.number").value(0))
+                .andExpect(jsonPath("$.size").value(1))
+                .andExpect(jsonPath("$.totalElements").exists())
+                .andExpect(jsonPath("$.totalPages").exists())
+                .andExpect(jsonPath("$.first").value(true))
+                .andExpect(jsonPath("$.last").exists())
+                .andExpect(jsonPath("$.empty").value(false));
+    }
+
+    @Test
+    @DisplayName("P2.3 : tous les endpoints de liste paginés exposent une Page (content + totalElements)")
+    void endpoints_pagines_exposent_une_page() throws Exception {
+        List<String> urls = List.of(
+                "/emprunts",
+                "/emprunts/utilisateur/" + utilisateurId,
+                "/emprunts/utilisateur/" + utilisateurId + "/en-cours",
+                "/emprunts/en-retard",
+                "/reservations",
+                "/reservations/utilisateur/" + utilisateurId,
+                "/amendes",
+                "/amendes/utilisateur/" + utilisateurId,
+                "/paiements",
+                "/paiements/utilisateur/" + utilisateurId,
+                "/abonnements",
+                "/abonnements/utilisateur/" + utilisateurId,
+                "/notifications/utilisateur/" + utilisateurId,
+                "/historique",
+                "/exemplaires");
+
+        for (String url : urls) {
+            mockMvc.perform(get(url)
+                    .param("page", "0")
+                    .param("size", "5")
+                    .header(HttpHeaders.AUTHORIZATION, tokenBiblio))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content").isArray())
+                    .andExpect(jsonPath("$.totalElements").exists())
+                    .andExpect(jsonPath("$.totalPages").exists())
+                    .andExpect(jsonPath("$.number").value(0))
+                    .andExpect(jsonPath("$.size").value(5));
+        }
     }
 
     @Test
@@ -237,10 +296,10 @@ class ApiDtoContractTest {
     void amendes_contrat_json() throws Exception {
         mockMvc.perform(get("/amendes").header(HttpHeaders.AUTHORIZATION, tokenBiblio))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].emprunt.utilisateur.nom").exists())
-                .andExpect(jsonPath("$[0].emprunt.exemplaire.numExemplaire").exists())
-                .andExpect(jsonPath("$[0].emprunt.exemplaire.livre.titre").exists())
-                .andExpect(jsonPath("$[0].statut").exists());
+                .andExpect(jsonPath("$.content[0].emprunt.utilisateur.nom").exists())
+                .andExpect(jsonPath("$.content[0].emprunt.exemplaire.numExemplaire").exists())
+                .andExpect(jsonPath("$.content[0].emprunt.exemplaire.livre.titre").exists())
+                .andExpect(jsonPath("$.content[0].statut").exists());
     }
 
     @Test
@@ -248,8 +307,8 @@ class ApiDtoContractTest {
     void abonnements_contrat_json() throws Exception {
         mockMvc.perform(get("/abonnements").header(HttpHeaders.AUTHORIZATION, tokenBiblio))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].utilisateur.nom").exists())
-                .andExpect(jsonPath("$[0].utilisateur.identifiant").exists());
+                .andExpect(jsonPath("$.content[0].utilisateur.nom").exists())
+                .andExpect(jsonPath("$.content[0].utilisateur.identifiant").exists());
     }
 
     @Test
@@ -257,8 +316,8 @@ class ApiDtoContractTest {
     void paiements_contrat_json() throws Exception {
         mockMvc.perform(get("/paiements").header(HttpHeaders.AUTHORIZATION, tokenBiblio))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].amendeId").exists())
-                .andExpect(jsonPath("$[0].methodePaiement").exists());
+                .andExpect(jsonPath("$.content[0].amendeId").exists())
+                .andExpect(jsonPath("$.content[0].methodePaiement").exists());
     }
 
     @Test
@@ -267,8 +326,8 @@ class ApiDtoContractTest {
         mockMvc.perform(get("/notifications/utilisateur/" + utilisateurId)
                 .header(HttpHeaders.AUTHORIZATION, tokenBiblio))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].type").exists())
-                .andExpect(jsonPath("$[0].utilisateurNom").exists());
+                .andExpect(jsonPath("$.content[0].type").exists())
+                .andExpect(jsonPath("$.content[0].utilisateurNom").exists());
     }
 
     @Test
@@ -276,10 +335,10 @@ class ApiDtoContractTest {
     void historique_contrat_json() throws Exception {
         mockMvc.perform(get("/historique").header(HttpHeaders.AUTHORIZATION, tokenBiblio))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].utilisateurId").exists())
-                .andExpect(jsonPath("$[0].empruntId").exists())
-                .andExpect(jsonPath("$[0].livreId").exists())
-                .andExpect(jsonPath("$[0].reservationId").exists());
+                .andExpect(jsonPath("$.content[0].utilisateurId").exists())
+                .andExpect(jsonPath("$.content[0].empruntId").exists())
+                .andExpect(jsonPath("$.content[0].livreId").exists())
+                .andExpect(jsonPath("$.content[0].reservationId").exists());
     }
 
     @Test
@@ -287,8 +346,8 @@ class ApiDtoContractTest {
     void exemplaires_contrat_json() throws Exception {
         mockMvc.perform(get("/exemplaires").header(HttpHeaders.AUTHORIZATION, tokenBiblio))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].livreId").exists())
-                .andExpect(jsonPath("$[0].livreTitre").exists());
+                .andExpect(jsonPath("$.content[0].livreId").exists())
+                .andExpect(jsonPath("$.content[0].livreTitre").exists());
     }
 
     @Test
@@ -305,8 +364,8 @@ class ApiDtoContractTest {
     void reservations_contrat_json() throws Exception {
         mockMvc.perform(get("/reservations").header(HttpHeaders.AUTHORIZATION, tokenBiblio))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].utilisateur.nom").exists())
-                .andExpect(jsonPath("$[0].livre.titre").exists());
+                .andExpect(jsonPath("$.content[0].utilisateur.nom").exists())
+                .andExpect(jsonPath("$.content[0].livre.titre").exists());
     }
 
     @Test

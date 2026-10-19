@@ -21,7 +21,17 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "amende")
+// ── P2.3 : index de pagination ───────────────────────────────────────────
+//  • idx_amende_statut : GET /amendes?statut=… (+ COUNT du dashboard)
+//  • idx_amende_date   : tri chronologique de la liste
+// NB : amende n'a PAS de colonne utilisateur_id (l'utilisateur passe par
+// emprunt.utilisateur_id). Le filtre « amendes d'un utilisateur »
+// (findByEmpruntUtilisateurId) est donc servi par idx_emprunt_utilisateur_statut.
+// emprunt_id est déjà couvert par la contrainte unique (1 amende / emprunt).
+@Table(name = "amende", indexes = {
+        @Index(name = "idx_amende_statut", columnList = "statut"),
+        @Index(name = "idx_amende_date", columnList = "date")
+})
 public class Amende {
 
     @Id

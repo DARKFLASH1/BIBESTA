@@ -34,8 +34,34 @@ public interface ReservationRepository extends JpaRepository<Reservation, Intege
         @EntityGraph(attributePaths = {"utilisateur", "livre"})
         Optional<Reservation> findById(Integer id);
 
+        // ── P2.3 : variantes paginées (écrans de liste) ────────────────────
+        @EntityGraph(attributePaths = {"utilisateur", "livre"})
+        Page<Reservation> findByLivreId(Integer livreId, Pageable pageable);
+
+        @EntityGraph(attributePaths = {"utilisateur", "livre"})
+        Page<Reservation> findByLivreIdAndStatut(
+                        Integer livreId,
+                        Statut statut,
+                        Pageable pageable);
+
+        // File d'attente FIFO d'un livre, paginée (aligné sur
+        // idx_reservation_livre_statut_date).
+        @EntityGraph(attributePaths = {"utilisateur", "livre"})
+        Page<Reservation> findByLivreIdAndStatutOrderByDateReservationAsc(
+                        Integer livreId,
+                        Statut statut,
+                        Pageable pageable);
+
         @EntityGraph(attributePaths = {"utilisateur", "livre"})
         List<Reservation> findByUtilisateurId(Integer utilisateurId);
+
+        // P2.3 : réservations d'un utilisateur filtrées par statut, paginées
+        // (GET /reservations/utilisateur/{id}/en-attente).
+        @EntityGraph(attributePaths = {"utilisateur", "livre"})
+        Page<Reservation> findByUtilisateurIdAndStatut(
+                        Integer utilisateurId,
+                        Statut statut,
+                        Pageable pageable);
 
         @EntityGraph(attributePaths = {"utilisateur", "livre"})
         List<Reservation> findByUtilisateurIdAndStatut(

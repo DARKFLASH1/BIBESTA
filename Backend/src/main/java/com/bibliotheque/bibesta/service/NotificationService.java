@@ -8,6 +8,8 @@ import com.bibliotheque.bibesta.model.Utilisateur;
 import com.bibliotheque.bibesta.repository.NotificationRepository;
 import com.bibliotheque.bibesta.repository.UtilisateurRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
@@ -21,16 +23,19 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final UtilisateurRepository utilisateurRepository;
 
-    // Retourne toutes les notifications d'un utilisateur
-    public List<Notification> findByUtilisateurId(Integer utilisateurId) {
-        return notificationRepository.findByUtilisateurId(utilisateurId);
+    // Retourne une PAGE des notifications d'un utilisateur
+    // (GET /notifications/utilisateur/{id}).
+    public Page<Notification> findByUtilisateurId(Integer utilisateurId, Pageable pageable) {
+        return notificationRepository.findByUtilisateurId(utilisateurId, pageable);
     }
 
-    // Retourne les notifications non lues d'un utilisateur
-    public List<Notification> findNonLues(Integer utilisateurId) {
+    // Retourne une PAGE des notifications non lues d'un utilisateur
+    // (GET /notifications/utilisateur/{id}/non-lues).
+    public Page<Notification> findNonLues(Integer utilisateurId, Pageable pageable) {
         return notificationRepository.findByUtilisateurIdAndStatut(
                 utilisateurId,
-                Statut.NON_LU);
+                Statut.NON_LU,
+                pageable);
     }
 
     // Compte les notifications non lues (pour le badge dans Angular)

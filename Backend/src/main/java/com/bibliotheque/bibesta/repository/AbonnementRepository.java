@@ -40,6 +40,16 @@ public interface AbonnementRepository extends JpaRepository<Abonnement, Integer>
     @EntityGraph(attributePaths = "utilisateur")
     List<Abonnement> findByStatutPaiement(StatutPaiement statut);
 
+    // P2.3 : variantes paginées (écran « abonnements » filtré).
+    @EntityGraph(attributePaths = "utilisateur")
+    Page<Abonnement> findByStatutPaiement(StatutPaiement statut, Pageable pageable);
+
+    @EntityGraph(attributePaths = "utilisateur")
+    Page<Abonnement> findByUtilisateurIdAndStatutPaiement(
+            Integer utilisateurId,
+            StatutPaiement statut,
+            Pageable pageable);
+
     // Abonnements actifs d'un utilisateur
     // (payés et dont la date de fin est après aujourd'hui)
     @EntityGraph(attributePaths = "utilisateur")

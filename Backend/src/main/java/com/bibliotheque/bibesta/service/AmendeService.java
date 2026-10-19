@@ -15,6 +15,8 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -28,9 +30,9 @@ public class AmendeService {
         // Prix par jour de retard (en FCFA)
         private static final BigDecimal TARIF_PAR_JOUR = new BigDecimal("100");
 
-        // Toutes les amendes
-        public List<Amende> findAll() {
-                return amendeRepository.findAll();
+        // Retourne une PAGE de toutes les amendes (GET /amendes).
+        public Page<Amende> findAll(Pageable pageable) {
+                return amendeRepository.findAll(pageable);
         }
 
         // Une amende par id
@@ -38,16 +40,21 @@ public class AmendeService {
                 return amendeRepository.findById(id);
         }
 
-        // Amendes d'un utilisateur
-        public List<Amende> findByUtilisateurId(Integer utilisateurId) {
-                return amendeRepository.findByEmpruntUtilisateurId(utilisateurId);
+        // Retourne une PAGE des amendes d'un utilisateur
+        // (GET /amendes/utilisateur/{id}).
+        public Page<Amende> findByUtilisateurId(Integer utilisateurId, Pageable pageable) {
+                return amendeRepository.findByEmpruntUtilisateurId(utilisateurId, pageable);
         }
 
-        // Amendes EN_ATTENTE d'un utilisateur
-        public List<Amende> findEnAttenteByUtilisateurId(Integer utilisateurId) {
+        // Retourne une PAGE des amendes EN_ATTENTE d'un utilisateur
+        // (GET /amendes/utilisateur/{id}/en-attente).
+        public Page<Amende> findEnAttenteByUtilisateurId(
+                        Integer utilisateurId,
+                        Pageable pageable) {
                 return amendeRepository.findByEmpruntUtilisateurIdAndStatut(
                                 utilisateurId,
-                                Statut.EN_ATTENTE);
+                                Statut.EN_ATTENTE,
+                                pageable);
         }
 
         // CRÉER UNE AMENDE AUTOMATIQUEMENT

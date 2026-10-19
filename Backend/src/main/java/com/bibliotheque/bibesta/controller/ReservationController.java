@@ -7,12 +7,14 @@ import com.bibliotheque.bibesta.model.Reservation;
 import com.bibliotheque.bibesta.security.SecurityUtils; // ← import ajouté
 import com.bibliotheque.bibesta.service.ReservationService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/reservations")
@@ -24,14 +26,14 @@ public class ReservationController {
     // en DTOs "à plat" que Jackson peut sérialiser sans planter.
     private final Mapper mapper;
 
+    // GET /api/reservations?page=0&size=20 → page de réservations
     @GetMapping
     @PreAuthorize("hasRole('BIBLIOTHECAIRE')")
-    public ResponseEntity<List<ReservationResponse>> findAll() {
-        List<ReservationResponse> reservations = reservationService.findAll()
-                .stream()
-                .map(mapper::toReservationResponse)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(reservations);
+    public ResponseEntity<Page<ReservationResponse>> findAll(
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
+        return ResponseEntity.ok(mapper.toPageResponse(
+                reservationService.findAll(pageable),
+                mapper::toReservationResponse));
     }
 
     @GetMapping("/{id}")
@@ -43,31 +45,27 @@ public class ReservationController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // Toutes les réservations d'un utilisateur
+    // Toutes les réservations d'un utilisateur (paginées)
     // Accessible à l'utilisateur lui-même OU au bibliothécaire
     @GetMapping("/utilisateur/{utilisateurId}")
-    public ResponseEntity<List<ReservationResponse>> findByUtilisateur(
-            @PathVariable Integer utilisateurId) {
+    public ResponseEntity<Page<ReservationResponse>> findByUtilisateur(
+            @PathVariable Integer utilisateurId,
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
         SecurityUtils.verifierAccesPropriete(utilisateurId); // ← ajouté
-        List<ReservationResponse> reservations = reservationService
-                .findByUtilisateurId(utilisateurId)
-                .stream()
-                .map(mapper::toReservationResponse)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(reservations);
+        return ResponseEntity.ok(mapper.toPageResponse(
+                reservationService.findByUtilisateurId(utilisateurId, pageable),
+                mapper::toReservationResponse));
     }
 
-    // Réservations en attente d'un utilisateur
+    // Réservations en attente d'un utilisateur (paginées)
     @GetMapping("/utilisateur/{utilisateurId}/en-attente")
-    public ResponseEntity<List<ReservationResponse>> findEnAttente(
-            @PathVariable Integer utilisateurId) {
+    public ResponseEntity<Page<ReservationResponse>> findEnAttente(
+            @PathVariable Integer utilisateurId,
+            @PageableDefault(size = 20, sort = "dateReservation", direction = Sort.Direction.ASC) Pageable pageable) {
         SecurityUtils.verifierAccesPropriete(utilisateurId); // ← ajouté
-        List<ReservationResponse> reservations = reservationService
-                .findEnAttenteByUtilisateurId(utilisateurId)
-                .stream()
-                .map(mapper::toReservationResponse)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(reservations);
+        return ResponseEntity.ok(mapper.toPageResponse(
+                reservationService.findEnAttenteByUtilisateurId(utilisateurId, pageable),
+                mapper::toReservationResponse));
     }
 
     @PostMapping

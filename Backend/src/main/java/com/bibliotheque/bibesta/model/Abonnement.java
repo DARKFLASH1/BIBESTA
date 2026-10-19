@@ -21,7 +21,16 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "abonnement")
+// ── P2.3 : index de pagination ───────────────────────────────────────────
+//  • idx_abonnement_utilisateur_statut : GET /abonnements?utilisateurId=…[&statut=…]
+//    (couvre aussi utilisateur_id seul)
+//  • idx_abonnement_statut            : GET /abonnements?statut=…
+//  • idx_abonnement_date_fin          : findByDateFinBefore + job d'expiration
+@Table(name = "abonnement", indexes = {
+        @Index(name = "idx_abonnement_utilisateur_statut", columnList = "utilisateur_id, statutPaiement"),
+        @Index(name = "idx_abonnement_statut", columnList = "statutPaiement"),
+        @Index(name = "idx_abonnement_date_fin", columnList = "dateFin")
+})
 public class Abonnement {
 
     @Id

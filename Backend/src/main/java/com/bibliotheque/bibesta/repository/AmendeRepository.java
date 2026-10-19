@@ -81,6 +81,18 @@ public interface AmendeRepository extends JpaRepository<Amende, Integer> {
             Integer utilisateurId,
             Statut statut);
 
+    // P2.3 : amendes EN_ATTENTE d'un utilisateur, paginées
+    // (GET /amendes/utilisateur/{id}/en-attente).
+    @EntityGraph(attributePaths = {
+            "emprunt",
+            "emprunt.utilisateur",
+            "emprunt.exemplaire",
+            "emprunt.exemplaire.livre"})
+    Page<Amende> findByEmpruntUtilisateurIdAndStatut(
+            Integer utilisateurId,
+            Statut statut,
+            Pageable pageable);
+
     // Vérifie si un emprunt a déjà une amende
     boolean existsByEmpruntId(Integer empruntId);
 

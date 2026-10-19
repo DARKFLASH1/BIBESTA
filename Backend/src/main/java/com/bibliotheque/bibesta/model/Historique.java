@@ -20,7 +20,16 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "historique")
+@Table(name = "historique", indexes = {
+        // ── P2.3 : l'historique est paginé (Page<Historique>) ────────────────
+        //  • idx_historique_utilisateur_date : findByUtilisateurId…OrderByDateMouvementDesc
+        //    (couvre aussi utilisateur_id seul)
+        //  • idx_historique_type            : findByType… (+ COUNT)
+        //  • idx_historique_livre_date      : findByLivreIdOrderByDateMouvementDesc
+        @Index(name = "idx_historique_utilisateur_date", columnList = "utilisateur_id, dateMouvement"),
+        @Index(name = "idx_historique_type", columnList = "type"),
+        @Index(name = "idx_historique_livre_date", columnList = "livre_id, dateMouvement")
+})
 public class Historique {
 
     @Id

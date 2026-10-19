@@ -8,6 +8,8 @@ import com.bibliotheque.bibesta.model.Livre;
 import com.bibliotheque.bibesta.repository.ExemplaireRepository;
 import com.bibliotheque.bibesta.repository.LivreRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Optional;
@@ -20,9 +22,9 @@ public class ExemplaireService {
     private final LivreRepository livreRepository;
     // On a besoin de LivreRepository pour vérifier que le livre existe
 
-    // Retourne tous les exemplaires
-    public List<Exemplaire> findAll() {
-        return exemplaireRepository.findAll();
+    // Retourne une PAGE de tous les exemplaires (GET /exemplaires).
+    public Page<Exemplaire> findAll(Pageable pageable) {
+        return exemplaireRepository.findAll(pageable);
     }
 
     // Retourne un exemplaire par son id
@@ -30,9 +32,9 @@ public class ExemplaireService {
         return exemplaireRepository.findById(id);
     }
 
-    // Retourne tous les exemplaires d'un livre
-    public List<Exemplaire> findByLivreId(Integer livreId) {
-        return exemplaireRepository.findByLivreId(livreId);
+    // Retourne une PAGE des exemplaires d'un livre (GET /exemplaires/livre/{id}).
+    public Page<Exemplaire> findByLivreId(Integer livreId, Pageable pageable) {
+        return exemplaireRepository.findByLivreId(livreId, pageable);
     }
 
     // Retourne les exemplaires disponibles d'un livre

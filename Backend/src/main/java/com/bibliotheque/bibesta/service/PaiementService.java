@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -24,9 +26,9 @@ public class PaiementService {
         private final AmendeService amendeService;
         private final HistoriqueService historiqueService;
 
-        // Tous les paiements
-        public List<Paiement> findAll() {
-                return paiementRepository.findAll();
+        // Retourne une PAGE de tous les paiements (GET /paiements).
+        public Page<Paiement> findAll(Pageable pageable) {
+                return paiementRepository.findAll(pageable);
         }
 
         // Un paiement par id
@@ -34,9 +36,10 @@ public class PaiementService {
                 return paiementRepository.findById(id);
         }
 
-        // Retourne tous les paiements d'un utilisateur (abonnements + amendes)
-        public List<Paiement> findByUtilisateurId(Integer utilisateurId) {
-                return paiementRepository.findAllByUtilisateurId(utilisateurId);
+        // Retourne une PAGE de tous les paiements d'un utilisateur
+        // (abonnements + amendes) — GET /paiements/utilisateur/{id}.
+        public Page<Paiement> findByUtilisateurId(Integer utilisateurId, Pageable pageable) {
+                return paiementRepository.findAllByUtilisateurId(utilisateurId, pageable);
                 // Avant : findByAbonnementUtilisateurId() — ne retournait que les paiements
                 // d'abonnements
         }

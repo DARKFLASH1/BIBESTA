@@ -9,6 +9,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -111,11 +115,14 @@ class AbonnementServiceTest {
 
     @Test
     void testFindByUtilisateurId() {
-        when(abonnementRepository.findByUtilisateurId(1)).thenReturn(List.of(abonnement));
+        Pageable pageable = PageRequest.of(0, 20);
+        when(abonnementRepository.findByUtilisateurId(1, pageable))
+                .thenReturn(new PageImpl<>(List.of(abonnement), pageable, 1));
 
-        List<Abonnement> result = abonnementService.findByUtilisateurId(1);
+        Page<Abonnement> result = abonnementService.findByUtilisateurId(1, pageable);
 
         assertNotNull(result);
-        assertEquals(1, result.size());
+        assertEquals(1, result.getContent().size());
+        assertEquals(1, result.getTotalElements());
     }
 }

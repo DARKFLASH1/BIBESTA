@@ -56,6 +56,24 @@ public interface HistoriqueRepository extends JpaRepository<Historique, Integer>
     List<Historique> findByUtilisateurIdOrderByDateMouvementDesc(
             Integer utilisateurId);
 
+    // P2.3 : variantes paginées des filtres de l'historique (journal d'audit à
+    // croissance non bornée → le meilleur candidat à la pagination).
+    // Graphe *ToOne uniquement : LIMIT/OFFSET reste appliqué en SQL.
+    @EntityGraph(attributePaths = {"utilisateur", "livre"})
+    Page<Historique> findByUtilisateurIdOrderByDateMouvementDesc(
+            Integer utilisateurId,
+            Pageable pageable);
+
+    @EntityGraph(attributePaths = {"utilisateur", "livre"})
+    Page<Historique> findByLivreIdOrderByDateMouvementDesc(
+            Integer livreId,
+            Pageable pageable);
+
+    @EntityGraph(attributePaths = {"utilisateur", "livre"})
+    Page<Historique> findByTypeOrderByDateMouvementDesc(
+            Historique.Type type,
+            Pageable pageable);
+
     // Historique par type d'action
     // Ex: tous les EMPRUNT, tous les RETOUR...
     //

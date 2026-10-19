@@ -8,6 +8,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -95,13 +99,15 @@ class AmendeServiceTest {
 
     @Test
     void testFindEnAttenteByUtilisateurId() {
-        when(amendeRepository.findByEmpruntUtilisateurIdAndStatut(1, Amende.Statut.EN_ATTENTE))
-                .thenReturn(List.of(amende));
+        Pageable pageable = PageRequest.of(0, 20);
+        when(amendeRepository.findByEmpruntUtilisateurIdAndStatut(
+                1, Amende.Statut.EN_ATTENTE, pageable))
+                .thenReturn(new PageImpl<>(List.of(amende), pageable, 1));
 
-        List<Amende> result = amendeService.findEnAttenteByUtilisateurId(1);
+        Page<Amende> result = amendeService.findEnAttenteByUtilisateurId(1, pageable);
 
         assertNotNull(result);
-        assertEquals(1, result.size());
-        assertEquals(Amende.Statut.EN_ATTENTE, result.get(0).getStatut());
+        assertEquals(1, result.getContent().size());
+        assertEquals(Amende.Statut.EN_ATTENTE, result.getContent().get(0).getStatut());
     }
 }

@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -21,9 +23,9 @@ public class AbonnementService {
     private final AbonnementRepository abonnementRepository;
     private final UtilisateurRepository utilisateurRepository;
 
-    // Retourne tous les abonnements
-    public List<Abonnement> findAll() {
-        return abonnementRepository.findAll();
+    // Retourne une PAGE de tous les abonnements (GET /abonnements).
+    public Page<Abonnement> findAll(Pageable pageable) {
+        return abonnementRepository.findAll(pageable);
     }
 
     // Retourne un abonnement par son id
@@ -31,9 +33,10 @@ public class AbonnementService {
         return abonnementRepository.findById(id);
     }
 
-    // Retourne tous les abonnements d'un utilisateur
-    public List<Abonnement> findByUtilisateurId(Integer utilisateurId) {
-        return abonnementRepository.findByUtilisateurId(utilisateurId);
+    // Retourne une PAGE des abonnements d'un utilisateur
+    // (GET /abonnements/utilisateur/{id}).
+    public Page<Abonnement> findByUtilisateurId(Integer utilisateurId, Pageable pageable) {
+        return abonnementRepository.findByUtilisateurId(utilisateurId, pageable);
     }
 
     // Vérifie si un utilisateur a un abonnement actif

@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -25,9 +27,9 @@ public class ReservationService {
         private final NotificationService notificationService;
         private final HistoriqueService historiqueService;
 
-        // Toutes les réservations
-        public List<Reservation> findAll() {
-                return reservationRepository.findAll();
+        // Retourne une PAGE de toutes les réservations (GET /reservations).
+        public Page<Reservation> findAll(Pageable pageable) {
+                return reservationRepository.findAll(pageable);
         }
 
         // Une réservation par id
@@ -35,16 +37,21 @@ public class ReservationService {
                 return reservationRepository.findById(id);
         }
 
-        // Réservations d'un utilisateur
-        public List<Reservation> findByUtilisateurId(Integer utilisateurId) {
-                return reservationRepository.findByUtilisateurId(utilisateurId);
+        // Retourne une PAGE des réservations d'un utilisateur
+        // (GET /reservations/utilisateur/{id}).
+        public Page<Reservation> findByUtilisateurId(Integer utilisateurId, Pageable pageable) {
+                return reservationRepository.findByUtilisateurId(utilisateurId, pageable);
         }
 
-        // Réservations EN_ATTENTE d'un utilisateur
-        public List<Reservation> findEnAttenteByUtilisateurId(Integer utilisateurId) {
+        // Retourne une PAGE des réservations EN_ATTENTE d'un utilisateur
+        // (GET /reservations/utilisateur/{id}/en-attente).
+        public Page<Reservation> findEnAttenteByUtilisateurId(
+                        Integer utilisateurId,
+                        Pageable pageable) {
                 return reservationRepository.findByUtilisateurIdAndStatut(
                                 utilisateurId,
-                                Statut.EN_ATTENTE);
+                                Statut.EN_ATTENTE,
+                                pageable);
         }
 
         // CRÉER UNE RÉSERVATION

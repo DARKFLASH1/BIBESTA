@@ -3,6 +3,10 @@ package com.bibliotheque.bibesta.controller;
 import com.bibliotheque.bibesta.model.Emprunt;
 import com.bibliotheque.bibesta.service.EmpruntService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,16 +25,18 @@ public class EmpruntController {
     private final Mapper mapper;
     private final EmpruntService empruntService;
 
-    // GET /api/emprunts → tous les emprunts
+    // GET /api/emprunts?page=0&size=20&sort=id,desc → page d'emprunts
+    //
+    // P2.3 : retour Pageable/Page. Sans tri explicite, l'ordre SQL n'est pas
+    // garanti : un tri par défaut (id décroissant = plus récents d'abord) est
+    // appliqué pour éviter doublons/omissions entre deux pages.
     @GetMapping
     @PreAuthorize("hasRole('BIBLIOTHECAIRE')")
-    public ResponseEntity<List<EmpruntResponse>> findAll() {
-        List<EmpruntResponse> emprunts = empruntService.findAll()
-                .stream()
-                // Convertit chaque Emprunt en EmpruntResponse
-                .map(mapper::toEmpruntResponse)
-                .toList();
-        return ResponseEntity.ok(emprunts);
+    public ResponseEntity<Page<EmpruntResponse>> findAll(
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
+        return ResponseEntity.ok(mapper.toPageResponse(
+                empruntService.findAll(pageable),
+                mapper::toEmpruntResponse));
     }
 
     // GET /api/emprunts/1 → un emprunt par id
@@ -43,41 +49,38 @@ public class EmpruntController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // GET /api/emprunts/utilisateur/2 → emprunts d'un utilisateur
+    // GET /api/emprunts/utilisateur/2?page=0&size=20 → page des emprunts d'un utilisateur
     @GetMapping("/utilisateur/{utilisateurId}")
-    public ResponseEntity<List<EmpruntResponse>> findByUtilisateur(
-            @PathVariable Integer utilisateurId) {
+    public ResponseEntity<Page<EmpruntResponse>> findByUtilisateur(
+            @PathVariable Integer utilisateurId,
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
         SecurityUtils.verifierAccesPropriete(utilisateurId);
-        List<EmpruntResponse> emprunts = empruntService.findByUtilisateurId(utilisateurId)
-                .stream()
-                .map(mapper::toEmpruntResponse)
-                .toList();
-        return ResponseEntity.ok(emprunts);
+        return ResponseEntity.ok(mapper.toPageResponse(
+                empruntService.findByUtilisateurId(utilisateurId, pageable),
+                mapper::toEmpruntResponse));
     }
 
-    // GET /api/emprunts/utilisateur/2/en-cours
-    // Emprunts en cours d'un utilisateur
+    // GET /api/emprunts/utilisateur/2/en-cours?page=0&size=20
+    // Emprunts en cours d'un utilisateur (paginés)
     @GetMapping("/utilisateur/{utilisateurId}/en-cours")
-    public ResponseEntity<List<EmpruntResponse>> findEnCours(
-            @PathVariable Integer utilisateurId) {
+    public ResponseEntity<Page<EmpruntResponse>> findEnCours(
+            @PathVariable Integer utilisateurId,
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
         SecurityUtils.verifierAccesPropriete(utilisateurId);
-        List<EmpruntResponse> emprunts = empruntService.findEnCoursByUtilisateurId(utilisateurId)
-                .stream()
-                .map(mapper::toEmpruntResponse)
-                .toList();
-        return ResponseEntity.ok(emprunts);
+        return ResponseEntity.ok(mapper.toPageResponse(
+                empruntService.findEnCoursByUtilisateurId(utilisateurId, pageable),
+                mapper::toEmpruntResponse));
     }
 
-    // GET /api/emprunts/en-retard → tous les emprunts en retard
+    // GET /api/emprunts/en-retard?page=0&size=20 → page des emprunts en retard
     // Réservé au bibliothécaire
     @GetMapping("/en-retard")
     @PreAuthorize("hasRole('BIBLIOTHECAIRE')")
-    public ResponseEntity<List<EmpruntResponse>> findEnRetard() {
-        List<EmpruntResponse> emprunts = empruntService.findEnRetard()
-                .stream()
-                .map(mapper::toEmpruntResponse)
-                .toList();
-        return ResponseEntity.ok(emprunts);
+    public ResponseEntity<Page<EmpruntResponse>> findEnRetard(
+            @PageableDefault(size = 20, sort = "dateRetourPrevue", direction = Sort.Direction.ASC) Pageable pageable) {
+        return ResponseEntity.ok(mapper.toPageResponse(
+                empruntService.findEnRetard(pageable),
+                mapper::toEmpruntResponse));
     }
 
     // GET /api/emprunts/recent?size=5 → les derniers emprunts

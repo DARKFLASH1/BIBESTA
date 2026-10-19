@@ -9,11 +9,14 @@ import com.bibliotheque.bibesta.security.SecurityUtils;
 import com.bibliotheque.bibesta.service.AbonnementService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
 
 @RestController
 @RequestMapping("/abonnements")
@@ -23,14 +26,14 @@ public class AbonnementController {
     private final AbonnementService abonnementService;
     private final Mapper mapper;
 
+    // GET /api/abonnements?page=0&size=20 → page d'abonnements
     @GetMapping
     @PreAuthorize("hasRole('BIBLIOTHECAIRE')")
-    public ResponseEntity<List<AbonnementResponse>> findAll() {
-        List<AbonnementResponse> reponses = abonnementService.findAll()
-                .stream()
-                .map(mapper::toAbonnementResponse)
-                .toList();
-        return ResponseEntity.ok(reponses);
+    public ResponseEntity<Page<AbonnementResponse>> findAll(
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
+        return ResponseEntity.ok(mapper.toPageResponse(
+                abonnementService.findAll(pageable),
+                mapper::toAbonnementResponse));
     }
 
     @GetMapping("/{id}")
@@ -42,18 +45,16 @@ public class AbonnementController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // Abonnements d'un utilisateur
+    // Abonnements d'un utilisateur (paginés)
     // Accessible à l'utilisateur lui-même OU au bibliothécaire
     @GetMapping("/utilisateur/{utilisateurId}")
-    public ResponseEntity<List<AbonnementResponse>> findByUtilisateur(
-            @PathVariable Integer utilisateurId) {
+    public ResponseEntity<Page<AbonnementResponse>> findByUtilisateur(
+            @PathVariable Integer utilisateurId,
+            @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
         SecurityUtils.verifierAccesPropriete(utilisateurId);
-        List<AbonnementResponse> reponses = abonnementService
-                .findByUtilisateurId(utilisateurId)
-                .stream()
-                .map(mapper::toAbonnementResponse)
-                .toList();
-        return ResponseEntity.ok(reponses);
+        return ResponseEntity.ok(mapper.toPageResponse(
+                abonnementService.findByUtilisateurId(utilisateurId, pageable),
+                mapper::toAbonnementResponse));
     }
 
     // Vérifie si un utilisateur a un abonnement actif

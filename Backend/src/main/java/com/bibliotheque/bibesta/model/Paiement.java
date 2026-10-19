@@ -21,7 +21,23 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "paiement")
+// ── P2.3 : index de pagination ───────────────────────────────────────────
+//  • idx_paiement_statut      : GET /paiements?statut=…
+//  • idx_paiement_abonnement  : branche « paiement d'abonnement »
+//    (findAllByUtilisateurId, findByAbonnementId/UtilisateurId)
+//  • idx_paiement_amende      : branche « paiement d'amende »
+//    (findAllByUtilisateurId, existsByAmendeId)
+//  • idx_paiement_date        : tri chronologique
+// NB : paiement n'a PAS de colonne utilisateur_id : le filtre utilisateur
+// passe par abonnement.utilisateur_id OU amende→emprunt.utilisateur_id
+// (jointure servie par idx_abonnement_utilisateur_statut et
+// idx_emprunt_utilisateur_statut).
+@Table(name = "paiement", indexes = {
+        @Index(name = "idx_paiement_statut", columnList = "statut"),
+        @Index(name = "idx_paiement_abonnement", columnList = "abonnement_id"),
+        @Index(name = "idx_paiement_amende", columnList = "amende_id"),
+        @Index(name = "idx_paiement_date", columnList = "datePaiement")
+})
 public class Paiement {
 
     @Id

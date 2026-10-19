@@ -6,7 +6,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -36,13 +35,35 @@ public interface EmpruntRepository extends JpaRepository<Emprunt, Integer> {
         @EntityGraph(attributePaths = {"utilisateur", "exemplaire", "exemplaire.livre"})
         Optional<Emprunt> findById(Integer id);
 
+        // P2.3 : filtres paginés supplémentaires fournis par l'audit base de
+        // données (les variantes utilisateur / retard ont été ajoutées côté
+        // backend-developer, on ne les duplique pas).
+        @EntityGraph(attributePaths = {"utilisateur", "exemplaire", "exemplaire.livre"})
+        Page<Emprunt> findByStatut(Statut statut, Pageable pageable);
+
         @EntityGraph(attributePaths = {"utilisateur", "exemplaire", "exemplaire.livre"})
         List<Emprunt> findByUtilisateurId(Integer utilisateurId);
+
+        // P2.3 : variante paginée (GET /emprunts/utilisateur/{id}?page=0&size=10).
+        // Le graphe ne contient que des associations *ToOne → Hibernate applique
+        // LIMIT/OFFSET côté SQL (aucune pagination en mémoire) et Spring Data
+        // génère un COUNT léger pour totalElements (le graphe n'est pas reporté
+        // sur la requête de comptage).
+        @EntityGraph(attributePaths = {"utilisateur", "exemplaire", "exemplaire.livre"})
+        Page<Emprunt> findByUtilisateurId(Integer utilisateurId, Pageable pageable);
 
         @EntityGraph(attributePaths = {"utilisateur", "exemplaire", "exemplaire.livre"})
         List<Emprunt> findByUtilisateurIdAndStatut(
                         Integer utilisateurId,
                         Statut statut);
+
+        // P2.3 : emprunts en cours d'un utilisateur, paginés
+        // (GET /emprunts/utilisateur/{id}/en-cours).
+        @EntityGraph(attributePaths = {"utilisateur", "exemplaire", "exemplaire.livre"})
+        Page<Emprunt> findByUtilisateurIdAndStatut(
+                        Integer utilisateurId,
+                        Statut statut,
+                        Pageable pageable);
 
         @EntityGraph(attributePaths = {"utilisateur", "exemplaire", "exemplaire.livre"})
         List<Emprunt> findByStatut(Statut statut);
@@ -51,6 +72,15 @@ public interface EmpruntRepository extends JpaRepository<Emprunt, Integer> {
         List<Emprunt> findByStatutAndDateRetourPrevueBefore(
                         Statut statut,
                         LocalDate date);
+
+        // P2.3 : emprunts en retard paginés (GET /emprunts/en-retard).
+        // Table à croissance non bornée : c'est le cas d'usage prioritaire de la
+        // pagination (une bibliothèque accumule les retards sur des années).
+        @EntityGraph(attributePaths = {"utilisateur", "exemplaire", "exemplaire.livre"})
+        Page<Emprunt> findByStatutAndDateRetourPrevueBefore(
+                        Statut statut,
+                        LocalDate date,
+                        Pageable pageable);
 
         // Vérifie si un exemplaire est actuellement emprunté
         boolean existsByExemplaireIdAndStatut(

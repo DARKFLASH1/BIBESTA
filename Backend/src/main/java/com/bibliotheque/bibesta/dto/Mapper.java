@@ -23,7 +23,10 @@ import com.bibliotheque.bibesta.model.Notification;
 import com.bibliotheque.bibesta.model.Paiement;
 import com.bibliotheque.bibesta.model.Reservation;
 import com.bibliotheque.bibesta.model.Utilisateur;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
+
+import java.util.function.Function;
 
 /**
  * Convertisseur unique entité JPA → DTO (et DTO de requête → entité).
@@ -332,5 +335,39 @@ public class Mapper {
                 h.getLivre() != null ? h.getLivre().getId() : null,
                 h.getLivre() != null ? h.getLivre().getTitre() : null,
                 h.getReservation() != null ? h.getReservation().getId() : null);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // Pagination (P2.3)
+    // ─────────────────────────────────────────────────────────────────────
+
+    /**
+     * Convertit une {@code Page} d'entités en {@code Page} de DTOs en conservant
+     * TOUTES les métadonnées de pagination : {@code content}, {@code totalElements},
+     * {@code totalPages}, {@code number}, {@code size}, {@code first},
+     * {@code last}, {@code empty}. C'est exactement le contrat JSON attendu par
+     * le frontend Angular ({@code PageResponse<T>}).
+     *
+     * <p>
+     * Exemple :
+     * 
+     * <pre>{@code
+     * mapper.toPageResponse(empruntService.findAll(pageable), mapper::toEmpruntResponse)
+     * }</pre>
+     *
+     * <p>
+     * {@link Page#map(Function)} ré-applique la fonction de conversion sur le
+     * contenu tout en préservant le {@code Pageable} et le total : aucun
+     * comptage supplémentaire n'est déclenché.
+     *
+     * @param page         page d'entités (peut être {@code null})
+     * @param convertisseur entité → DTO (ex. {@code mapper::toEmpruntResponse})
+     * @return la page de DTOs, jamais {@code null}
+     */
+    public <E, D> Page<D> toPageResponse(Page<E> page, Function<E, D> convertisseur) {
+        if (page == null) {
+            return Page.empty();
+        }
+        return page.map(convertisseur);
     }
 }

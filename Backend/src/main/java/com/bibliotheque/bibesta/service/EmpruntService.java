@@ -17,6 +17,8 @@ import com.bibliotheque.bibesta.service.ReservationService;
 import com.bibliotheque.bibesta.service.HistoriqueService;
 import com.bibliotheque.bibesta.service.AbonnementService;
 import java.time.temporal.ChronoUnit;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -36,9 +38,11 @@ public class EmpruntService {
         private final AmendeRepository amendeRepository;
         // NotificationService : on envoie des notifications automatiques
 
-        // Retourne tous les emprunts
-        public List<Emprunt> findAll() {
-                return empruntRepository.findAll();
+        // Retourne une PAGE de tous les emprunts (GET /emprunts).
+        // P2.3 : la table emprunt croît indéfiniment — on ne matérialise plus
+        // jamais la liste complète en mémoire.
+        public Page<Emprunt> findAll(Pageable pageable) {
+                return empruntRepository.findAll(pageable);
         }
 
         // Retourne un emprunt par son id
@@ -46,20 +50,37 @@ public class EmpruntService {
                 return empruntRepository.findById(id);
         }
 
-        // Retourne tous les emprunts d'un utilisateur
-        public List<Emprunt> findByUtilisateurId(Integer utilisateurId) {
-                return empruntRepository.findByUtilisateurId(utilisateurId);
+        // Retourne une PAGE des emprunts d'un utilisateur
+        // (GET /emprunts/utilisateur/{id}).
+        public Page<Emprunt> findByUtilisateurId(Integer utilisateurId, Pageable pageable) {
+                return empruntRepository.findByUtilisateurId(utilisateurId, pageable);
         }
 
-        // Retourne les emprunts en cours d'un utilisateur
-        public List<Emprunt> findEnCoursByUtilisateurId(Integer utilisateurId) {
+        // Retourne une PAGE des emprunts en cours d'un utilisateur
+        // (GET /emprunts/utilisateur/{id}/en-cours).
+        public Page<Emprunt> findEnCoursByUtilisateurId(
+                        Integer utilisateurId,
+                        Pageable pageable) {
                 return empruntRepository.findByUtilisateurIdAndStatut(
                                 utilisateurId,
-                                Statut.EN_COURS);
+                                Statut.EN_COURS,
+                                pageable);
         }
 
-        // Retourne tous les emprunts en retard
-        public List<Emprunt> findEnRetard() {
+        // Retourne une PAGE de tous les emprunts en retard
+        // (GET /emprunts/en-retard).
+        public Page<Emprunt> findEnRetard(Pageable pageable) {
+                return empruntRepository.findByStatutAndDateRetourPrevueBefore(
+                                Statut.EN_COURS,
+                                LocalDate.now(),
+                                pageable);
+        }
+
+        // Liste (non paginée) des emprunts en retard, à usage INTERNE :
+        // seul le traitement par lot quotidien (mettreAJourRetards) en a besoin,
+        // et il doit de toute façon parcourir l'intégralité des retards.
+        // Jamais exposée par un contrôleur.
+        private List<Emprunt> listerEmpruntsEnRetard() {
                 return empruntRepository.findByStatutAndDateRetourPrevueBefore(
                                 Statut.EN_COURS,
                                 LocalDate.now());
@@ -230,7 +251,7 @@ public class EmpruntService {
         @Transactional
         public void mettreAJourRetards() {
 
-                List<Emprunt> enRetard = findEnRetard();
+                List<Emprunt> enRetard = listerEmpruntsEnRetard();
 
                 for (Emprunt emprunt : enRetard) {
                         // Change le statut → EN_RETARD

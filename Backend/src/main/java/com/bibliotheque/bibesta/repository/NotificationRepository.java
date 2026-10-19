@@ -41,6 +41,18 @@ public interface NotificationRepository extends JpaRepository<Notification, Inte
             Integer utilisateurId,
             Statut statut);
 
+    // P2.3 : notifications filtrées par statut, paginées
+    // (GET /notifications/utilisateur/{id}/non-lues).
+    @EntityGraph(attributePaths = "utilisateur")
+    Page<Notification> findByUtilisateurIdAndStatut(
+            Integer utilisateurId,
+            Statut statut,
+            Pageable pageable);
+
+    // P2.3 : filtre global par statut, paginé (écran admin « notifications »).
+    @EntityGraph(attributePaths = "utilisateur")
+    Page<Notification> findByStatut(Statut statut, Pageable pageable);
+
     // Compte les notifications non lues d'un utilisateur
     // Utile pour afficher un badge "3 notifications" dans Angular
     long countByUtilisateurIdAndStatut(Integer utilisateurId, Statut statut);
