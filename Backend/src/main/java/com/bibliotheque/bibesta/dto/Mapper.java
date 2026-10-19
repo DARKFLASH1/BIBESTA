@@ -112,7 +112,7 @@ public class Mapper {
     // ─────────────────────────────────────────────────────────────────────
 
     // Convertit Livre → LivreResponse
-    public LivreResponse toLivreResponse(Livre l, long exemplairesDiponibles) {
+    public LivreResponse toLivreResponse(Livre l, long exemplairesDisponibles) {
         return new LivreResponse(
                 l.getId(),
                 l.getTitre(),
@@ -124,7 +124,7 @@ public class Mapper {
                 l.getLangue(),
                 l.getAnneePublication(),
                 l.getNombrePages(),
-                exemplairesDiponibles);
+                exemplairesDisponibles);
     }
 
     // Convertit LivreRequest → Livre (entité neuve, non persistée).

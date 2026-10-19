@@ -14,5 +14,5 @@ public record LivreResponse(
         Integer nombrePages,
         // Nombre d'exemplaires disponibles
         // calculé dynamiquement dans le service
-        long exemplairesDiponibles) {
+        long exemplairesDisponibles) {
 }

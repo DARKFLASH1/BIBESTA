@@ -4,12 +4,16 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*; // outils pour parler à la base de données
 import lombok.Getter;
 import lombok.Setter; // Lombok : génère getters/setters
+import lombok.ToString; // Lombok : génère toString
 import lombok.NoArgsConstructor; // génère un constructeur vide
 import lombok.AllArgsConstructor; // génère un constructeur avec tous les champs
 import java.time.LocalDate; // pour gérer les dates
 
-@Getter // Lombok : génère getters, setters, toString automatiquement
-@Setter
+@Getter // Lombok : génère les getters
+@Setter // Lombok : génère les setters
+// P2.4 : jamais de toString() implicite sur les relations LAZY (proxies
+// Hibernate) — on n'inclut que les champs explicitement marqués @ToString.Include.
+@ToString(onlyExplicitlyIncluded = true)
 @NoArgsConstructor // Lombok : génère Utilisateur() { }
 @AllArgsConstructor // Lombok : génère Utilisateur(nom, prenom, ...) { }
 @Entity // Dit à Hibernate : "cette classe = une table MySQL"

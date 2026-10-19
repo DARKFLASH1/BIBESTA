@@ -376,7 +376,7 @@ class ApiDtoContractTest {
                 .andExpect(jsonPath("$[0].titre").exists())
                 .andExpect(jsonPath("$[0].auteur").exists())
                 .andExpect(jsonPath("$[0].isbn").exists())
-                .andExpect(jsonPath("$[0].exemplairesDiponibles").exists());
+                .andExpect(jsonPath("$[0].exemplairesDisponibles").exists());
     }
 
     @Test

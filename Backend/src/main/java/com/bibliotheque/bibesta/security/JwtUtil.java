@@ -4,6 +4,7 @@ import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
 
@@ -16,19 +17,25 @@ public class JwtUtil {
     private final String SECRET;
 
     // Durée de validité du token, configurable via app.jwt.expiration (ms).
-    // Défaut : 60 minutes — pas de "remember me" donc TTL court (P2.5).
+    // P2.4 — Option B retenue : TTL réduit à 30 minutes par défaut, sans
+    // "remember me" ni refresh token (le frontend, hors périmètre, ne
+    // consommerait pas d'endpoint /auth/refresh). Une connexion expirée
+    // impose donc une ré-authentification explicite.
     private final long EXPIRATION;
 
     public JwtUtil(
             @Value("${app.jwt.secret}") String secret,
-            @Value("${app.jwt.expiration:3600000}") long expiration) {
+            @Value("${app.jwt.expiration:1800000}") long expiration) {
         this.SECRET = secret;
         this.EXPIRATION = expiration;
     }
 
-    // Génère la clé de signature
+    // Génère la clé de signature.
+    // P2.4 : charset UTF-8 explicite — sinon la clé dépend du charset par
+    // défaut de la JVM (file.encoding), ce qui casserait la vérification des
+    // tokens si l'environnement de déploiement changeait de plateforme.
     private Key getKey() {
-        return Keys.hmacShaKeyFor(SECRET.getBytes());
+        return Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8));
     }
 
     // GÉNÈRE un token JWT

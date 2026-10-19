@@ -19,6 +19,7 @@ public class ScheduledTasks {
     private final EmpruntRepository empruntRepository;
     private final AbonnementRepository abonnementRepository;
     private final NotificationService notificationService;
+    private final LoginAttemptService loginAttemptService;
     // Exécute chaque jour à 1h du matin
 
     @Transactional
@@ -60,5 +61,9 @@ public class ScheduledTasks {
                         "RAPPEL_ABONNEMENT",
                         "Votre abonnement expire dans 7 jours (le " + a.getDateFin() +
                                 "). Pensez à le renouveler."));
+
+        // 6. Purge les compteurs anti-brute-force expirés (P2.4.1) :
+        // évite que la table tentative_connexion croisse indéfiniment.
+        loginAttemptService.purgerExpirees();
     }
 }

@@ -5,7 +5,6 @@ import com.bibliotheque.bibesta.exception.ResourceNotFoundException;
 import com.bibliotheque.bibesta.model.*;
 import com.bibliotheque.bibesta.model.Reservation.Statut;
 import com.bibliotheque.bibesta.model.Exemplaire.StatutDisponibilite;
-import com.bibliotheque.bibesta.model.Exemplaire.StatutDisponibilite;
 import com.bibliotheque.bibesta.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

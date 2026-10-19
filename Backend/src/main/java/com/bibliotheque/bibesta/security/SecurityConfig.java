@@ -23,7 +23,6 @@ import java.util.List;
 public class SecurityConfig {
 
         private final JwtFilter jwtFilter;
-        private final RateLimitFilter rateLimitFilter;
 
         // Origines CORS autorisées, configurables via env :
         // app.cors.allowed-origins (lire APP_PROFILE / application-prod.properties).
@@ -74,9 +73,6 @@ public class SecurityConfig {
                                                 .requestMatchers(HttpMethod.GET, "/notifications/utilisateur/**")
                                                 .authenticated()
                                                 .anyRequest().authenticated())
-                                .addFilterBefore(
-                                                rateLimitFilter,
-                                                UsernamePasswordAuthenticationFilter.class)
                                 .addFilterBefore(
                                                 jwtFilter,
                                                 UsernamePasswordAuthenticationFilter.class);

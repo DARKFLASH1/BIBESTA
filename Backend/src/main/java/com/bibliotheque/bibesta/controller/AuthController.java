@@ -4,8 +4,11 @@ import com.bibliotheque.bibesta.dto.auth.LoginRequest;
 import com.bibliotheque.bibesta.dto.auth.LoginResponse;
 import com.bibliotheque.bibesta.model.Utilisateur;
 import com.bibliotheque.bibesta.repository.UtilisateurRepository;
+import com.bibliotheque.bibesta.security.ClientIpResolver;
 import com.bibliotheque.bibesta.security.JwtUtil;
-import lombok.RequiredArgsConstructor;
+import com.bibliotheque.bibesta.service.LoginAttemptService;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,6 +21,7 @@ public class AuthController {
         private final UtilisateurRepository utilisateurRepository;
         private final JwtUtil jwtUtil;
         private final PasswordEncoder passwordEncoder;
+        private final LoginAttemptService loginAttemptService;
 
         // Hash BCrypt factice, généré une seule fois à l'init (P2.7) :
         // sert uniquement à égaliser le temps de réponse quand l'identifiant
@@ -25,10 +29,12 @@ public class AuthController {
         private final String dummyBcrypt;
 
         public AuthController(UtilisateurRepository utilisateurRepository,
-                        JwtUtil jwtUtil, PasswordEncoder passwordEncoder) {
+                        JwtUtil jwtUtil, PasswordEncoder passwordEncoder,
+                        LoginAttemptService loginAttemptService) {
                 this.utilisateurRepository = utilisateurRepository;
                 this.jwtUtil = jwtUtil;
                 this.passwordEncoder = passwordEncoder;
+                this.loginAttemptService = loginAttemptService;
                 this.dummyBcrypt = passwordEncoder.encode(
                                 java.util.UUID.randomUUID().toString());
         }
@@ -49,8 +55,25 @@ public class AuthController {
         // Sécurité : on ne distingue PAS "identifiant inconnu" de "mot de passe faux"
         // (même statut 401, même message, temps de réponse comparable) pour éviter
         // l'énumération des comptes.
+        //
+        // P2.4.1 : anti-brute-force par IP ET par identifiant (LoginAttemptService),
+        // plus un plancher de temps de réponse (timing uniforme).
         @PostMapping("/login")
-        public ResponseEntity<?> login(@RequestBody LoginRequest request) {
+        public ResponseEntity<?> login(@RequestBody LoginRequest request,
+                        HttpServletRequest httpRequest) {
+
+                long debutNanos = System.nanoTime();
+                String ip = ClientIpResolver.resoudre(httpRequest);
+
+                // 0. La clé (IP ou identifiant) est-elle en période de blocage ?
+                long secondesRestantes = loginAttemptService
+                                .secondesRestantes(ip, request.identifiant());
+                if (secondesRestantes > 0) {
+                        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                                        .header(HttpHeaders.RETRY_AFTER, String.valueOf(secondesRestantes))
+                                        .body("Trop de tentatives. Réessayez dans "
+                                                        + secondesRestantes + " seconde(s).");
+                }
 
                 // 1. Cherche l'utilisateur par identifiant
                 Utilisateur utilisateur = utilisateurRepository
@@ -88,9 +111,16 @@ public class AuthController {
                                 utilisateur.getStatut() == Utilisateur.Statut.ACTIF;
 
                 if (!utilisateurTrouve || !motDePasseValide || !compteActif) {
+                        // P2.4.1 : comptabilise l'échec (IP + identifiant) puis
+                        // égalise le temps de réponse avant de renvoyer le 401.
+                        loginAttemptService.enregistrerEchec(ip, request.identifiant());
+                        loginAttemptService.egaliserTempsReponse(debutNanos);
                         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                                         .body("Identifiant ou mot de passe incorrect");
                 }
+
+                // P2.4.1 : login réussi → on remet les compteurs à zéro.
+                loginAttemptService.reinitialiser(ip, request.identifiant());
 
                 // 3. Génère le token JWT
                 String token = jwtUtil.genererToken(
