@@ -1,9 +1,18 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { LoginRequest, LoginResponse } from '../models/auth.model';
+
+/** Payload utile du JWT (émis par le backend Spring Boot). */
+interface JwtPayload {
+  id?: number;
+  role?: string;
+  nom?: string;
+  prenom?: string;
+  sub?: string;
+}
 
 // P3.1 : le JWT n'est PLUS jamais stocké dans localStorage (exposition XSS).
 // Il vit uniquement en mémoire, attaché au service (header Authorization).
@@ -11,13 +20,10 @@ import { LoginRequest, LoginResponse } from '../models/auth.model';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
 
+  private http = inject(HttpClient);
+  private router = inject(Router);
   private apiUrl = `${environment.apiUrl}/auth`;
   private token: string | null = null;
-
-  constructor(
-    private http: HttpClient,
-    private router: Router
-  ) {}
 
   private isBrowser(): boolean {
     return typeof window !== 'undefined';
@@ -48,23 +54,23 @@ export class AuthService {
   // Décode un segment JWT encodé en base64url (RFC 4648 §5).
   // `atob` ne gère PAS les caractères '-' et '_' du base64url → remplacement
   // propre par l'alphabet base64 standard avant décodage (P3.2).
-  private decodeSegment(segment: string): string | null {
+  private decodeSegment(segment: string): JwtPayload | null {
     try {
       let s = segment.replace(/-/g, '+').replace(/_/g, '/');
       const pad = s.length % 4;
       if (pad === 2) s += '==';
       else if (pad === 3) s += '=';
-      const json = atob(s);
-      // Vérifie que c'est bien du JSON (évite les payloads invalides)
-      const payload = JSON.parse(json);
-      return payload;
+      const payload: unknown = JSON.parse(atob(s));
+      // Vérifie que c'est bien un objet JSON (évite les payloads invalides)
+      if (!payload || typeof payload !== 'object') return null;
+      return payload as JwtPayload;
     } catch {
       return null;
     }
   }
 
   // Décode le payload JWT en UNE fois. Retourne null si absent/invalide.
-  private decodePayload(): any {
+  private decodePayload(): JwtPayload | null {
     const token = this.getToken();
     if (!token) return null;
     const parts = token.split('.');

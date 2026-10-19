@@ -66,6 +66,22 @@ export interface LivrePopulaire {
   nombreEmprunts: number;
 }
 
+/**
+ * Forme « brute » d'un emprunt renvoyée par les endpoints historiques
+ * `/emprunts/recent` et `/emprunts/en-retard` (structure imbriquée ou plate
+ * selon la version du backend). On ne type que les champs réellement lus.
+ */
+interface EmpruntApi {
+  id?: number;
+  statut?: string;
+  dateDebut?: string;
+  dateFin?: string;
+  dateRetourPrevue?: string;
+  joursRetard?: number;
+  utilisateur?: { nom?: string };
+  exemplaire?: { livre?: { titre?: string } };
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -108,15 +124,15 @@ export class DashboardService {
     // On utilise les derniers emprunts et réservations comme activité.
     // P2.3 : `toPageResponse` accepte un tableau plat (ancien contrat)
     // comme une Page<EmpruntResponse> (nouveau contrat).
-    return this.http.get<any[] | PageResponse<any>>(`${environment.apiUrl}/emprunts/recent`, {
+    return this.http.get<EmpruntApi[] | PageResponse<EmpruntApi>>(`${environment.apiUrl}/emprunts/recent`, {
       params: { page: '0', size: '5' }
     }).pipe(
-      map(data => toPageResponse<any>(data, 0, 5).content),
-      map(emprunts => emprunts.map((e: any, index: number) => ({
+      map(data => toPageResponse<EmpruntApi>(data, 0, 5).content),
+      map(emprunts => emprunts.map((e, index) => ({
         id: e.id || index,
-        type: e.statut === 'EN_COURS' ? 'EMPRUNT' : 'RETOUR' as 'EMPRUNT' | 'RETOUR',
+        type: e.statut === 'EN_COURS' ? 'EMPRUNT' : 'RETOUR',
         description: e.statut === 'EN_COURS' ? 'Emprunt enregistré' : 'Livre retourné',
-        date: e.dateDebut || e.dateFin,
+        date: e.dateDebut || e.dateFin || '',
         utilisateur: e.utilisateur?.nom || 'Inconnu',
         livre: e.exemplaire?.livre?.titre || 'Inconnu'
       })))
@@ -124,16 +140,16 @@ export class DashboardService {
   }
 
   getEmpruntsEnRetard(): Observable<EmpruntRetard[]> {
-    return this.http.get<any[] | PageResponse<any>>(
+    return this.http.get<EmpruntApi[] | PageResponse<EmpruntApi>>(
       `${environment.apiUrl}/emprunts/en-retard`,
       { params: { page: '0', size: '5' } }
     ).pipe(
-      map(data => toPageResponse<any>(data, 0, 5).content),
+      map(data => toPageResponse<EmpruntApi>(data, 0, 5).content),
       map(emprunts => emprunts.map(e => ({
-        id: e.id,
+        id: e.id ?? 0,
         utilisateur: e.utilisateur?.nom || 'Inconnu',
         livre: e.exemplaire?.livre?.titre || 'Inconnu',
-        dateRetourPrevue: e.dateRetourPrevue,
+        dateRetourPrevue: e.dateRetourPrevue ?? '',
         joursRetard: e.joursRetard || 0
       })))
     );

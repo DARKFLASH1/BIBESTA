@@ -30,8 +30,8 @@ import { ConfirmationDialogComponent } from '../../../shared/confirmation-dialog
     LucideX,
     LucideSlidersHorizontal
   ],
-  templateUrl: 'books-list.html',
-  styleUrl: 'books-list.scss'
+  templateUrl: './books-list.html',
+  styleUrl: './books-list.scss'
 })
 export class BooksListPage implements OnInit {
 

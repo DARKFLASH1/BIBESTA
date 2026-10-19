@@ -7,7 +7,7 @@ import {
 import { NotificationService } from './services/notification.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
-import { Notification, TypeNotification } from '../../../core/models/entities.model';
+import { Notification } from '../../../core/models/entities.model';
 import { TAILLE_PAGE_DEFAUT } from '../../../core/models/page.model';
 
 @Component({
