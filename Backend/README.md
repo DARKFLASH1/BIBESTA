@@ -182,6 +182,8 @@ Ce sont les règles que le système applique automatiquement. Elles sont toutes 
 
 ## 6. Endpoints API
 
+> **Documentation détaillée :** la référence complète (corps de requête/réponse, paramètres, codes HTTP, énumérations, exemples `curl`) est dans **[`docs/API.md`](../docs/API.md)**. Cette section conserve le tableau récapitulatif.
+
 **Base URL :** `http://localhost:8080/api`
 
 > Toutes les routes sont préfixées par `/api` (`server.servlet.context-path=/api`). Le tableau ci-dessous liste les chemins relatifs : lire `/livres` comme `/api/livres`.
