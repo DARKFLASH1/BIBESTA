@@ -54,13 +54,23 @@ export class AuthService {
   // Décode un segment JWT encodé en base64url (RFC 4648 §5).
   // `atob` ne gère PAS les caractères '-' et '_' du base64url → remplacement
   // propre par l'alphabet base64 standard avant décodage (P3.2).
+  //
+  // P3.3 : `atob` renvoie une chaîne « binaire » (1 caractère = 1 octet),
+  // pas du texte Unicode. Les claims sont encodés en UTF-8 par le backend :
+  // il faut donc reconstruire les octets puis les décoder avec TextDecoder,
+  // sinon « Traoré » devient « TraorÃ© » (mojibake Latin-1).
   private decodeSegment(segment: string): JwtPayload | null {
     try {
       let s = segment.replace(/-/g, '+').replace(/_/g, '/');
       const pad = s.length % 4;
       if (pad === 2) s += '==';
       else if (pad === 3) s += '=';
-      const payload: unknown = JSON.parse(atob(s));
+      else if (pad === 1) return null; // longueur base64 impossible
+
+      const binaire = atob(s);
+      const octets = Uint8Array.from(binaire, (c) => c.charCodeAt(0));
+      const payload: unknown = JSON.parse(new TextDecoder().decode(octets));
+
       // Vérifie que c'est bien un objet JSON (évite les payloads invalides)
       if (!payload || typeof payload !== 'object') return null;
       return payload as JwtPayload;
@@ -98,17 +108,28 @@ export class AuthService {
     return this.getRole() === 'BIBLIOTHECAIRE';
   }
 
+  /**
+   * Chemin d'accueil selon le rôle (P3.5 / P3.11).
+   * Source unique de vérité pour le redirect post-login : `login`,
+   * `authGuard` et `guestGuard` s'appuient tous dessus.
+   */
+  getRouteAccueil(): string {
+    return this.isBibliothecaire() ? '/dashboard' : '/books';
+  }
+
   getCurrentUserNom(): string {
     const payload = this.decodePayload();
     return payload?.nom || payload?.sub || '';
   }
 
+  // P3.3 : les variables étaient inversées (nom ← prenom). Le rendu restait
+  // correct par accident, mais toute évolution du format cassait l'ordre.
   getNomComplet(): string {
     const payload = this.decodePayload();
     if (!payload) return '';
-    const nom    = payload?.prenom || '';
-    const prenom = payload?.nom || '';
-    const complet = `${nom} ${prenom}`.trim();
+    const prenom = payload?.prenom || '';
+    const nom = payload?.nom || '';
+    const complet = `${prenom} ${nom}`.trim();
     return complet || payload?.sub || '';
   }
 }

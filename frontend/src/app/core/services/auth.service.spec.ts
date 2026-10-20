@@ -28,9 +28,18 @@ describe('AuthService (P3.2)', () => {
   let httpMock: { post: ReturnType<typeof vi.fn> };
   let routerMock: { navigate: ReturnType<typeof vi.fn> };
 
-  /** Encode une chaîne ASCII en base64url (RFC 4648 §5), sans padding. */
-  const base64url = (texte: string): string =>
-    btoa(texte).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  /**
+   * Encode une chaîne en base64url (RFC 4648 §5), sans padding.
+   * P3.3 : encodage UTF-8 explicite — `btoa` seul ne gère que le Latin-1
+   * et produirait un JWT différent de celui émis par le backend pour les
+   * caractères accentués (« Traoré »).
+   */
+  const base64url = (texte: string): string => {
+    const octets = new TextEncoder().encode(texte);
+    let binaire = '';
+    for (const o of octets) binaire += String.fromCharCode(o);
+    return btoa(binaire).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
 
   /** Fabrique un JWT factice (signature non vérifiée côté frontend). */
   const forgeToken = (payload: Record<string, unknown>): string => {
@@ -193,6 +202,36 @@ describe('AuthService (P3.2)', () => {
 
     it('getNomComplet() retourne « prénom nom »', () => {
       expect(service.getNomComplet()).toBe('Awa Diallo');
+    });
+
+    it('préserve les caractères accentués (UTF-8)', () => {
+      // P3.3 — non-régression : `atob` seul renvoyait « TraorÃ© ».
+      connecter(forgeToken({ role: 'BIBLIOTHECAIRE', nom: 'Traoré', prenom: 'Awa' }));
+
+      expect(service.getNomComplet()).toBe('Awa Traoré');
+      expect(service.getCurrentUserNom()).toBe('Traoré');
+    });
+
+    it('préserve les caractères multi-octets (arabe, emoji)', () => {
+      connecter(forgeToken({ nom: 'Ôumar 中文', prenom: 'Fatimata', sub: 'f.oumar' }));
+
+      expect(service.getNomComplet()).toBe('Fatimata Ôumar 中文');
+    });
+
+    it('getRouteAccueil() renvoie /dashboard pour un bibliothécaire', () => {
+      expect(service.getRouteAccueil()).toBe('/dashboard');
+    });
+
+    it('getRouteAccueil() renvoie /books pour les autres rôles', () => {
+      connecter(forgeToken({ role: 'ETUDIANT', id: 8 }));
+
+      expect(service.getRouteAccueil()).toBe('/books');
+    });
+
+    it('getRouteAccueil() renvoie /books sans rôle', () => {
+      connecter(forgeToken({ id: 9 }));
+
+      expect(service.getRouteAccueil()).toBe('/books');
     });
 
     it('getNomComplet() retombe sur le nom seul si le prénom est absent', () => {

@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { MainLayoutComponent } from './layout/main-layout.component';
-import { authGuard } from './core/guards/auth.guard';
+import { authGuard, guestGuard, homeGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
@@ -9,7 +9,8 @@ export const routes: Routes = [
     component: MainLayoutComponent,
     canActivate: [authGuard],
     children: [
-      { path: '', redirectTo: 'books', pathMatch: 'full' },
+      // P3.5 : accueil dépendant du rôle (biblio → /dashboard, user → /books).
+      { path: '', pathMatch: 'full', canActivate: [homeGuard], children: [] },
       {
         path: 'dashboard',
         canActivate: [roleGuard],
@@ -21,7 +22,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/books/books-list/books-list').then(m => m.BooksListPage)
       },
       {
+        // P3.4 : « mes emprunts » réservé aux utilisateurs authentifiés.
+        // Tous les rôles y ont accès (chacun ne voit que ses emprunts) ;
+        // `authGuard` est répété ici pour rendre la protection explicite
+        // au niveau de la route, en plus de celle du layout parent.
         path: 'loans',
+        canActivate: [authGuard],
         loadComponent: () => import('./features/loans/pages/my-loans.page').then(m => m.MyLoansPage)
       },
       {
@@ -62,7 +68,13 @@ export const routes: Routes = [
   },
   {
     path: 'login',
+    canActivate: [guestGuard],
     loadComponent: () => import('./features/auth/login/login').then(m => m.LoginComponent)
   },
-  { path: '**', redirectTo: 'books' }
+  // P3.5 : vraie page 404 (au lieu d'un redirect silencieux vers /books).
+  {
+    path: '404',
+    loadComponent: () => import('./shared/components/not-found/not-found.component').then(m => m.NotFoundComponent)
+  },
+  { path: '**', redirectTo: '404' }
 ];

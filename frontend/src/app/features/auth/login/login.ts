@@ -37,9 +37,9 @@ export class LoginComponent {
 
     this.authService.login(this.credentials).subscribe({
       next: () => {
-        // P3.4 : redirect selon rôle — bibliothécaire → dashboard, utilisateur → books
-        const role = this.authService.getCurrentUserRole();
-        this.router.navigate([role === 'BIBLIOTHECAIRE' ? '/dashboard' : '/books']);
+        // P3.4 / P3.5 : redirect selon rôle — bibliothécaire → dashboard,
+        // utilisateur → books. La règle vit dans AuthService (source unique).
+        this.router.navigateByUrl(this.authService.getRouteAccueil());
       },
       error: (err) => {
         this.chargement.set(false);
