@@ -106,7 +106,7 @@ L'application sera accessible sur http://localhost:4200
 ## 📋 Fonctionnalités Implémentées
 
 ### Backend
-- ✅ Authentification JWT avec refresh token
+- ✅ Authentification JWT (token en mémoire, pas de persistance)
 - ✅ Gestion des rôles (ADMIN, BIBLIOTHECAIRE, ETUDIANT, ENSEIGNANT, PUBLIC)
 - ✅ CRUD complet: Livres, Exemplaires, Utilisateurs, Emprunts, Réservations, Amendes, Paiements, Abonnements, Notifications
 - ✅ Règles métier: quotas d'emprunts, amendes automatiques, file d'attente de réservations
@@ -252,7 +252,7 @@ mysql -u root -p -e "SHOW DATABASES;"
 Vérifier que `SecurityConfig.java` autorise `http://localhost:4200`
 
 ### Token JWT expiré
-Le frontend gère automatiquement le refresh via l'interceptor.
+Le JWT est stocké en mémoire uniquement (aucune persistance, pas de refresh token). Après expiration, l'utilisateur est redirigé vers la page de connexion et doit se reconnecter.
 
 ### Port déjà utilisé
 ```bash
@@ -295,7 +295,6 @@ server.port=8081
 
 - [ ] Tests d'intégration avec Testcontainers
 - [ ] Swagger/OpenAPI documentation
-- [ ] Refresh token automatique côté frontend
 - [ ] Pagination serveur pour les grandes listes
 - [ ] Websockets pour notifications en temps réel
 - [ ] Export PDF des rapports
