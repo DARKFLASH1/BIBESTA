@@ -30,8 +30,9 @@ mvnw.cmd
 # IDE tools
 .claude/
 .opencode/
-# Plan local (non versionné)
+# Plan local (non versionné) — archivé et versionné sous docs/archive/
 PLAN_CORRECTIONS_AUDIT.md
+!docs/archive/PLAN_CORRECTIONS_AUDIT.md
 
 # Backend service de build local (jamais versionné)
 Backend/package.json
