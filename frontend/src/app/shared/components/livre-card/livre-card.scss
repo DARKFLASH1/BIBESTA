@@ -1,25 +1,18 @@
+/* La base de carte (.card-livre) et le filet doré viennent de styles.scss.
+   Ici uniquement les styles propres à la carte livre (couverture, contenu). */
+
 .livre-card {
-  background: var(--surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);   // 16px, comme dans Stitch
-  box-shadow: var(--shadow-sm);
-  transition: var(--transition);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
   height: 100%;
 
   &:hover {
-    transform: translateY(-4px);      // reprend le lift de Stitch (-4px au lieu de -2px)
-    box-shadow: var(--shadow-md);
+    transform: translateY(-4px);
   }
 }
 
-// Couverture : ratio fixe façon Stitch (pt-[140%]), mais en dégradé brass
-// plutôt qu'une fausse photo puisqu'on n'a pas d'image réelle
+/* Couverture : ratio portrait constant, dégradé laiton plutôt qu'une image. */
 .cover-placeholder {
   position: relative;
-  padding-top: 140%;                  // force un ratio portrait constant
+  padding-top: 140%;
   background: linear-gradient(135deg, var(--accent-light), var(--bg-secondary));
   display: flex;
   align-items: center;
@@ -74,7 +67,7 @@
 
   .isbn {
     width: 100%;
-    font-family: monospace;
+    font-family: var(--font-mono);
     font-size: 0.75rem;
     margin-top: 0.25rem;
   }

@@ -16,7 +16,7 @@
 
   h1 {
     font-family: var(--font-display);
-    font-size: 1.6rem;
+    font-size: var(--text-xl);
     font-weight: 600;
     color: var(--text-main);
     display: flex;
@@ -28,20 +28,11 @@
     background: var(--accent-light);
     color: var(--accent);
     font-family: var(--font-display);
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
     font-weight: 500;
     padding: 0.25rem 0.75rem;
-    border-radius: 20px;
+    border-radius: var(--radius-pill);
   }
-}
-
-.erreur-banner {
-  background: var(--danger-bg);
-  color: var(--danger);
-  border-radius: var(--radius-sm);
-  padding: 0.85rem 1.25rem;
-  margin-bottom: 1.5rem;
-  font-size: 0.95rem;
 }
 
 /* ── Stats cliquables ────────────────────────────── */
@@ -57,6 +48,7 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.75rem 1.25rem;
+  min-height: 44px;
   border-radius: var(--radius-md);
   border: 1.5px solid var(--border-color);
   background: var(--surface);
@@ -67,13 +59,13 @@
 
   .stat-nb {
     font-family: var(--font-display);
-    font-size: 1.1rem;
+    font-size: var(--text-lg);
     font-weight: 700;
     color: var(--text-main);
   }
 
   .stat-label {
-    font-size: 0.8rem;
+    font-size: var(--text-xs);
     color: var(--text-muted);
   }
 
@@ -82,8 +74,7 @@
   &.actif {
     border-color: var(--accent);
     background: var(--accent-light);
-    svg { color: var(--accent); }
-    .stat-nb { color: var(--accent); }
+    svg, .stat-nb { color: var(--accent); }
   }
 }
 
@@ -107,41 +98,9 @@
   .search-input { padding-left: 2.5rem; width: 100%; }
 }
 
-/* ── Tableau ─────────────────────────────────────── */
-.table-wrapper {
-  background: var(--surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  box-shadow: var(--shadow-sm);
-}
-
+/* ── Tableau (base globale .table) ───────────────── */
 .users-table {
-  width: 100%;
-  border-collapse: collapse;
-
-  th {
-    background: var(--bg-secondary);
-    color: var(--text-muted);
-    font-family: var(--font-display);
-    font-size: 0.82rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    padding: 1rem 1.25rem;
-    text-align: left;
-    white-space: nowrap;
-  }
-
-  td {
-    padding: 1rem 1.25rem;
-    border-top: 1px solid var(--border-color);
-    font-size: 0.92rem;
-    color: var(--text-main);
-    vertical-align: middle;
-  }
-
-  tr:hover td { background: var(--bg-primary); }
+  td { font-size: var(--text-sm); }
 }
 
 /* ── Cellule utilisateur ─────────────────────────── */
@@ -159,7 +118,7 @@
   color: var(--accent);
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -175,13 +134,13 @@
 
 .user-sexe {
   display: block;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--text-light);
 }
 
 .identifiant {
-  font-family: monospace;
-  font-size: 0.85rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
   background: var(--bg-secondary);
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
@@ -189,7 +148,7 @@
 }
 
 .email {
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   color: var(--text-muted);
 }
 
@@ -198,151 +157,19 @@
   gap: 0.5rem;
 }
 
-/* ── Badge rôle ──────────────────────────────────── */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.25rem 0.75rem;
-  border-radius: 20px;
-  font-family: var(--font-display);
-  font-size: 0.78rem;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.badge-accent  { background: var(--accent-light);  color: var(--accent);   }
-.badge-info    { background: var(--info-bg);        color: var(--info);     }
-.badge-success { background: var(--success-bg);     color: var(--success);  }
-.badge-system  { background: var(--bg-secondary);   color: var(--text-muted); }
-
-/* ── Boutons ─────────────────────────────────────── */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.6rem 1.1rem;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  font-family: var(--font-display);
-  font-size: 0.9rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: var(--transition);
-  &:disabled { opacity: 0.6; cursor: not-allowed; }
-}
-.btn-primary { background: var(--accent); color: #fff; }
-.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
-.btn-secondary { background: var(--bg-secondary); color: var(--text-main); border-color: var(--border-color); }
-.btn-secondary:hover:not(:disabled) { background: var(--accent-light); border-color: var(--accent); }
-.btn-danger { background: var(--danger-bg); color: var(--danger); }
-.btn-danger:hover { background: var(--danger); color: #fff; }
-.btn-sm { padding: 0.35rem 0.65rem; font-size: 0.82rem; }
-.btn-icon { background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 0.25rem; }
-
-/* ── Skeleton ────────────────────────────────────── */
-.skeleton {
-  background: linear-gradient(90deg, var(--bg-secondary) 25%, var(--border-color) 50%, var(--bg-secondary) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-  border-radius: 4px;
-}
+/* ── Skeleton (dimensions locales) ───────────────── */
 .sk-line  { height: 14px; width: 80%; }
 .sk-line.short { width: 50%; }
-.sk-badge { height: 22px; width: 90px; border-radius: 20px; }
+.sk-badge { height: 22px; width: 90px; border-radius: var(--radius-pill); }
 
-/* ── Empty state ─────────────────────────────────── */
-.empty-state {
-  text-align: center;
-  padding: 4rem 2rem;
-  color: var(--text-muted);
-  .empty-icon { color: var(--border-focus); margin-bottom: 1rem; }
-  h3 { font-family: var(--font-display); font-size: 1.2rem; color: var(--text-main); margin-bottom: 0.5rem; }
-}
-
-/* ── Modal ───────────────────────────────────────── */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(62, 39, 35, 0.4);
-  backdrop-filter: blur(6px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 1rem;
-}
-
-.modal {
-  background: #fff;
-  border-radius: 20px;
-  box-shadow: 0 24px 48px rgba(62,39,35,0.15);
-  width: 100%;
-  max-width: 560px;
-  max-height: 90vh;
-  overflow-y: auto;
-  animation: slideUp 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1.5rem 1.5rem 0;
-  h2 { font-family: var(--font-display); font-size: 1.25rem; color: var(--text-main); }
-}
-
-.modal-body { padding: 1.25rem 1.5rem; }
-
-.modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  padding: 1rem 1.5rem 1.5rem;
-  border-top: 1px solid var(--border-color);
-}
-
+/* ── Formulaire de modale ────────────────────────── */
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1rem;
 }
 
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-
-  label {
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--text-muted);
-    font-family: var(--font-display);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  &.full-width { grid-column: 1 / -1; }
-}
-
-.form-control {
-  padding: 0.65rem 0.85rem;
-  border: 1.5px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  background: var(--bg-primary);
-  font-size: 0.95rem;
-  color: var(--text-main);
-  font-family: inherit;
-  transition: var(--transition);
-  appearance: none;
-
-  &:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(141, 110, 99, 0.15);
-  }
-
-  &:disabled { opacity: 0.5; cursor: not-allowed; }
-  &::placeholder { color: var(--text-light); }
-}
+.form-group.full-width { grid-column: 1 / -1; }
 
 .password-wrapper {
   position: relative;
@@ -357,15 +184,13 @@
     cursor: pointer;
     font-size: 1rem;
     padding: 0.2rem;
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 
-@keyframes shimmer {
-  0%   { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(20px) scale(0.95); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
+@media (max-width: 768px) {
+  .users-page { padding: 1.5rem 1rem; }
+  .table-wrapper { overflow-x: auto; }
+  .form-grid { grid-template-columns: 1fr; }
 }

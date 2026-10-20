@@ -73,7 +73,7 @@
 
   <!-- ── SKELETON ──────────────────────────────── -->
   <div class="table-wrapper" *ngIf="loading()">
-    <table class="loans-table">
+    <table class="table loans-table">
       <thead>
         <tr>
           <th>Livre</th><th>Emprunteur</th>
@@ -105,7 +105,7 @@
   <!-- ── TABLEAU ───────────────────────────────── -->
   <div class="table-wrapper"
     *ngIf="!loading() && empruntsFiltres().length > 0">
-    <table class="loans-table">
+    <table class="table loans-table">
       <thead>
         <tr>
           <th>Livre / Exemplaire</th>
@@ -198,7 +198,7 @@
 
     <div class="modal-header">
       <h2>Nouvel emprunt</h2>
-      <button class="btn-icon" (click)="fermerModal()">
+      <button type="button" class="btn-icon" (click)="fermerModal()" aria-label="Fermer la fenêtre">
         <svg lucideX size="20"></svg>
       </button>
     </div>

@@ -1,12 +1,12 @@
-// .modal-backdrop et .modal (fond flouté, animation d'entrée, ombre)
-// viennent déjà de styles.scss — on ne touche qu'à la mise en page
-// interne propre à CETTE modale (icône, centrage du texte, boutons).
+/* Le fond flouté et la surface de la boîte de dialogue viennent de styles.scss.
+   Ici uniquement la mise en page interne propre à cette confirmation. */
 
 .confirmation-modal {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
+  padding: var(--space-6);
 }
 
 .confirmation-icon {
@@ -18,13 +18,11 @@
   border-radius: 50%;
   margin-bottom: var(--space-4);
 
-  // Variante neutre : teinte laiton claire (--accent-light), cohérente
-  // avec les badges "système" du design system.
+  // Variante neutre : teinte laiton claire, cohérente avec les badges système.
   background: var(--accent-light);
   color: var(--accent);
 
-  // Variante danger : teinte rouge claire (--danger-bg), jamais le rouge
-  // pur — on reste sur les variables sémantiques du projet.
+  // Variante danger : teinte rouge claire, jamais le rouge pur.
   &--danger {
     background: var(--danger-bg);
     color: var(--danger);
@@ -47,12 +45,11 @@
   gap: var(--space-3);
   width: 100%;
   justify-content: center;
+}
 
-  // Les boutons héritent déjà de min-height: 44px via la classe .btn
-  // globale (cible tactile) — rien à répéter ici.
-  .btn {
-    flex: 1;
-    justify-content: center;
-    max-width: 200px;
-  }
+/* Les boutons héritent de la cible tactile 44px via la classe globale. */
+.confirmation-actions button {
+  flex: 1;
+  justify-content: center;
+  max-width: 200px;
 }

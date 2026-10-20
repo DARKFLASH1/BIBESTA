@@ -12,11 +12,11 @@
   flex-wrap: wrap;
   gap: 1rem;
 
-  .header-left { display: flex; align-items: center; }
+  .header-left { display: flex; align-items: center; gap: 0.5rem; }
 
   h1 {
     font-family: var(--font-display);
-    font-size: 1.6rem;
+    font-size: var(--text-xl);
     font-weight: 600;
     color: var(--text-main);
     display: flex;
@@ -25,52 +25,17 @@
   }
 }
 
-/* Badge nombre non lues */
-.badge-count {
+/* Badge nombre de notifications non lues */
+.notif-count {
   background: var(--danger);
-  color: #fff;
+  color: var(--text-on-accent);
   font-family: var(--font-display);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   padding: 0.15rem 0.5rem;
-  border-radius: 20px;
+  border-radius: var(--radius-pill);
   min-width: 22px;
   text-align: center;
-}
-
-.erreur-banner {
-  background: var(--danger-bg);
-  color: var(--danger);
-  border-radius: var(--radius-sm);
-  padding: 0.85rem 1.25rem;
-  margin-bottom: 1.5rem;
-}
-
-/* ── Onglets ─────────────────────────────────────── */
-.onglets {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1.5rem;
-  flex-wrap: wrap;
-}
-
-.onglet {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.5rem 1rem;
-  border: 1.5px solid var(--border-color);
-  border-radius: 20px;
-  background: var(--surface);
-  color: var(--text-muted);
-  font-family: var(--font-display);
-  font-size: 0.88rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: var(--transition);
-
-  &:hover { border-color: var(--accent); color: var(--accent); }
-  &.actif { background: var(--accent); border-color: var(--accent); color: #fff; }
 }
 
 /* ── Liste ───────────────────────────────────────── */
@@ -133,7 +98,7 @@
 
 .notif-type {
   font-family: var(--font-display);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -148,7 +113,7 @@
 }
 
 .notif-date {
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--text-light);
 }
 
@@ -162,13 +127,13 @@
 }
 
 .notif-contenu {
-  font-size: 0.92rem;
+  font-size: var(--text-sm);
   color: var(--text-main);
   line-height: 1.5;
 }
 
 /* ── Bouton supprimer ────────────────────────────── */
-.btn-supprimer {
+.notif-delete {
   background: none;
   border: none;
   color: var(--text-light);
@@ -177,63 +142,29 @@
   border-radius: 4px;
   transition: var(--transition);
   flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 
   &:hover { color: var(--danger); background: var(--danger-bg); }
 }
 
-/* ── Skeleton ────────────────────────────────────── */
-.skeleton-card {
+/* ── Skeleton (dimensions locales) ───────────────── */
+.loading-card {
   cursor: default;
   &:hover { transform: none; box-shadow: none; }
 }
 
 .sk-content { flex: 1; display: flex; flex-direction: column; gap: 0.5rem; }
-
-.skeleton {
-  background: linear-gradient(90deg, var(--bg-secondary) 25%, var(--border-color) 50%, var(--bg-secondary) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-  border-radius: 6px;
-}
 .sk-icon  { width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; }
 .sk-title { height: 14px; width: 30%; }
 .sk-line  { height: 14px; width: 85%; }
 
-/* ── Empty state ─────────────────────────────────── */
-.empty-state {
-  text-align: center;
-  padding: 4rem 2rem;
-  color: var(--text-muted);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-  .empty-icon { color: var(--accent); }
-  h3 { font-family: var(--font-display); font-size: 1.2rem; color: var(--text-main); }
-}
+/* ── État vide : icône laiton ────────────────────── */
+.empty-state .empty-icon { color: var(--accent); }
 
-/* ── Boutons ─────────────────────────────────────── */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.6rem 1.1rem;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  font-family: var(--font-display);
-  font-size: 0.9rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: var(--transition);
-}
-.btn-secondary {
-  background: var(--bg-secondary);
-  color: var(--text-main);
-  border-color: var(--border-color);
-  &:hover { background: var(--accent-light); border-color: var(--accent); }
-}
-
-@keyframes shimmer {
-  0%   { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+@media (max-width: 768px) {
+  .notifs-page { padding: 1.5rem 1rem; }
 }

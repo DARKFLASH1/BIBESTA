@@ -6,7 +6,7 @@
       <h1>
         <svg lucideBell size="26"></svg>
         Notifications
-        <span class="badge-count" *ngIf="nbNonLues() > 0">
+        <span class="notif-count" *ngIf="nbNonLues() > 0">
           {{ nbNonLues() }}
         </span>
       </h1>
@@ -42,7 +42,7 @@
 
   <!-- ── SKELETON ──────────────────────────────── -->
   <div class="notifs-list" *ngIf="loading()">
-    <div class="notif-card skeleton-card" *ngFor="let i of [1,2,3]">
+    <div class="notif-card loading-card" *ngFor="let i of [1,2,3]">
       <div class="skeleton sk-icon"></div>
       <div class="sk-content">
         <div class="skeleton sk-title"></div>
@@ -98,7 +98,7 @@
       </div>
 
       <!-- Bouton supprimer -->
-      <button class="btn-supprimer"
+      <button class="notif-delete"
         *ngIf="estBibliothecaire"
         (click)="$event.stopPropagation(); supprimer(n)">
         <svg lucideX size="16"></svg>

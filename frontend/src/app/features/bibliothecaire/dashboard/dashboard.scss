@@ -1,5 +1,3 @@
-@use 'sass:color';
-
 .dashboard-container {
   max-width: 1400px;
   margin: 0 auto;
@@ -7,52 +5,7 @@
 }
 
 /* ─── UTILITAIRES LOCAUX ────────────────────────────── */
-/* (complètent les classes globales de styles.scss)      */
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.625rem 1.25rem;
-  min-height: 44px;             /* v2 : cible tactile accessible */
-  border-radius: var(--radius-sm);
-  font-size: 0.9rem;
-  font-weight: 500;
-  font-family: var(--font-display);
-  border: none;
-  cursor: pointer;
-  transition: var(--transition);
-  text-decoration: none;
-
-  &.btn-danger {
-    background: var(--danger-bg);   /* v2 : fond danger, pas danger pur */
-    color: var(--danger);
-    &:hover { background: var(--danger); color: #fff; }
-  }
-  &.btn-outline {
-    background: transparent;
-    border: 1px solid var(--border-color);
-    color: var(--text-muted);
-    &:hover { border-color: var(--accent); color: var(--accent); }
-  }
-  &.btn-sm { padding: 0.4rem 0.875rem; font-size: 0.82rem; min-height: 36px; }
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;              /* v2 : espace pour l'icône Lucide */
-  padding: 0.25rem 0.6rem;
-  border-radius: 100px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  font-family: var(--font-display);
-
-  &.badge-danger  { background: var(--danger-bg);  color: var(--danger);  }
-  &.badge-success { background: var(--success-bg); color: var(--success); }
-  &.badge-warning { background: var(--warning-bg); color: var(--warning); }
-  &.badge-info    { background: var(--info-bg);    color: var(--info);    } /* NOUVEAU v2 */
-}
+/* Les boutons et badges utilisent les classes globales de styles.scss. */
 
 .loading-state {
   padding: 3rem;
@@ -210,7 +163,7 @@
     padding: 1rem;
     background: var(--bg-primary);
     border-radius: var(--radius-sm);
-    border-left: 4px solid var(--danger);  /* v2 : #B23A2E */
+    border-left: 4px solid var(--danger);
 
     .retard-info {
       display: flex;
@@ -256,11 +209,6 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-
-      &.badge-success { background: var(--success-bg); color: var(--success); }
-      &.badge-warning { background: var(--warning-bg); color: var(--warning); }
-      &.badge-info    { background: var(--info-bg);    color: var(--info);    } /* v2 */
-      &.badge-system  { background: var(--accent-light); color: var(--accent); }
     }
 
     .activite-content {
@@ -314,7 +262,7 @@
             }
             &.retours {
               background: var(--success);
-              &:hover { background: color.adjust(#2E7D46, $lightness: -8%); }
+              &:hover { background: var(--success-dark); }
             }
           }
         }
@@ -443,7 +391,7 @@
       font-family: var(--font-display);
       font-size: 1.5rem;
       font-weight: 600;
-      color: var(--success);  /* v2 : #2E7D46 */
+      color: var(--success);
     }
   }
 
@@ -456,8 +404,7 @@
 
     .disponibilite-progress {
       height: 100%;
-      /* v2 : dégradé success #2E7D46 */
-      background: linear-gradient(90deg, var(--success), #{color.adjust(#2E7D46, $lightness: 12%)});
+      background: linear-gradient(90deg, var(--success), var(--success-light));
       border-radius: 6px;
       transition: width 0.5s ease;
     }

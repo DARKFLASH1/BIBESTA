@@ -84,7 +84,7 @@
 
   <!-- ── SKELETON (chargement) ─────────────────── -->
   <div class="books-grid" *ngIf="loading()">
-    <div class="book-card skeleton-card" *ngFor="let i of [1,2,3,4,5,6]">
+    <div class="book-card loading-card" *ngFor="let i of [1,2,3,4,5,6]">
       <div class="skeleton skeleton-title"></div>
       <div class="skeleton skeleton-line"></div>
       <div class="skeleton skeleton-line short"></div>
@@ -130,7 +130,7 @@
 
     <div class="modal-header">
       <h2>{{ modeEdition() ? 'Modifier le livre' : 'Ajouter un livre' }}</h2>
-      <button class="btn-icon" (click)="fermerModal()">
+      <button type="button" class="btn-icon" (click)="fermerModal()" aria-label="Fermer la fenêtre">
         <svg lucideX [size]="20"></svg>
       </button>
     </div>

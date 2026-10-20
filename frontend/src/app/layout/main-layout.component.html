@@ -13,7 +13,7 @@
         <span class="logo-text">Bibliothèque</span>
       </div>
       @if (isMobile()) {
-        <button class="close-btn" (click)="closeSidebar()">
+        <button type="button" class="close-btn" (click)="closeSidebar()" aria-label="Fermer le menu">
           <svg lucideX size="20"></svg>
         </button>
       }
@@ -74,7 +74,7 @@
       <span class="user-role">{{ roleUtilisateur }}</span>
     </div>
   </div>
-  <button class="btn-logout" (click)="logout()" title="Se déconnecter">
+  <button class="logout-btn" (click)="logout()" title="Se déconnecter" aria-label="Se déconnecter">
     <svg lucideLogOut size="18"></svg>
   </button>
 </div>
@@ -84,7 +84,7 @@
   <main class="main-content">
     <!-- Mobile header -->
     <header class="mobile-header">
-      <button class="menu-toggle" (click)="toggleSidebar()">
+      <button type="button" class="menu-toggle" (click)="toggleSidebar()" aria-label="Ouvrir le menu">
         <svg lucideMenu size="24"></svg>
       </button>
       <h1 class="page-title">Bibliothèque</h1>

@@ -81,7 +81,8 @@
 
         <!-- Bouton connexion -->
         <button
-          class="btn-login"
+          type="button"
+          class="btn btn-primary btn-block"
           (click)="onLogin()"
           [disabled]="chargement()">
           <span *ngIf="!chargement()">Se connecter</span>

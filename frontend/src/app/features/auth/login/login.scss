@@ -20,7 +20,7 @@
 }
 
 .left-content {
-  color: #fff;
+  color: var(--ink-light);
   max-width: 380px;
 }
 
@@ -37,7 +37,7 @@
     font-size: 2.2rem;
     font-weight: 700;
     letter-spacing: 0.05em;
-    color: #fff;
+    color: var(--ink-light);
   }
 }
 
@@ -106,15 +106,10 @@
   p { color: var(--text-muted); font-size: 0.9rem; }
 }
 
-/* ── Bannière d'erreur ───────────────────────────────── */
+/* ── Bannière d'erreur (mise en page locale) ─────────── */
 .erreur-banner {
-  background: var(--danger-bg);
-  color: var(--danger);
-  border: 1px solid rgba(178, 58, 46, 0.2);
-  border-radius: var(--radius-sm);
   padding: 0.75rem 1rem;
   margin-bottom: 1.25rem;
-  font-size: 0.9rem;
   animation: fadeIn 0.2s ease;
 }
 
@@ -123,42 +118,6 @@
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-
-  label {
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--text-muted);
-    font-family: var(--font-display);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-}
-
-.form-control {
-  width: 100%;
-  padding: 0.75rem 1rem;
-  border: 1.5px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  background: var(--bg-primary);
-  font-size: var(--text-base);
-  color: var(--text-main);
-  font-family: inherit;
-  transition: var(--transition);
-
-  &:focus {
-    outline: none;
-    border-color: var(--border-focus);
-    background: var(--surface);
-    box-shadow: 0 0 0 3px rgba(138, 106, 47, 0.18);
-  }
-
-  &::placeholder { color: var(--text-light); }
 }
 
 /* ── Mot de passe avec toggle ────────────────────────── */
@@ -182,35 +141,6 @@
     display: flex;
     align-items: center;
     justify-content: center;
-  }
-}
-
-/* ── Bouton connexion ─────────────────────────────────── */
-.btn-login {
-  width: 100%;
-  padding: 0.85rem;
-  min-height: 44px;
-  background: var(--accent);
-  color: #fff;
-  border: none;
-  border-radius: var(--radius-sm);
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition);
-  margin-top: 0.5rem;
-
-  &:hover:not(:disabled) {
-    background: var(--accent-hover);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(138, 106, 47, 0.3);
-  }
-
-  &:disabled {
-    opacity: 0.7;
-    cursor: not-allowed;
-    transform: none;
   }
 }
 

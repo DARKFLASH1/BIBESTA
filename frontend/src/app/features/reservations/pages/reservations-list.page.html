@@ -53,7 +53,7 @@
 
   <!-- ── SKELETON ──────────────────────────────── -->
   <div class="cards-grid" *ngIf="loading()">
-    <div class="resa-card skeleton-card" *ngFor="let i of [1,2,3,4]">
+    <div class="resa-card loading-card" *ngFor="let i of [1,2,3,4]">
       <div class="skeleton sk-title"></div>
       <div class="skeleton sk-line"></div>
       <div class="skeleton sk-line short"></div>
@@ -158,7 +158,7 @@
 
     <div class="modal-header">
       <h2>Nouvelle réservation</h2>
-      <button class="btn-icon" (click)="fermerModal()">
+      <button type="button" class="btn-icon" (click)="fermerModal()" aria-label="Fermer la fenêtre">
         <svg lucideX size="20"></svg>
       </button>
     </div>

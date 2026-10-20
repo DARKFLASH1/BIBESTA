@@ -4,7 +4,7 @@
   background: var(--bg-primary);
 }
 
-/* === SIDEBAR === */
+/* === SIDEBAR — « l'étagère en bois » (design system §2.6) === */
 .sidebar {
   width: 260px;
   background: var(--ink-deep);
@@ -23,7 +23,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid rgba(193, 164, 102, 0.15);
+  border-bottom: 1px solid var(--ink-divider);
 }
 
 .logo {
@@ -39,21 +39,26 @@
     font-family: var(--font-display);
     font-size: 1.25rem;
     font-weight: 600;
-    color: #fff;
+    color: var(--ink-light);
   }
 }
 
 .close-btn {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: none;
   border: none;
   color: var(--ink-muted);
   cursor: pointer;
   padding: 0.5rem;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   transition: var(--transition);
 
   &:hover {
-    background: rgba(193, 164, 102, 0.15);
+    background: var(--ink-tint);
     color: var(--ink-light);
   }
 }
@@ -73,7 +78,7 @@
   }
 
   &::-webkit-scrollbar-thumb {
-    background: rgba(193, 164, 102, 0.25);
+    background: var(--ink-tint-strong);
     border-radius: 3px;
   }
 }
@@ -83,6 +88,7 @@
   align-items: center;
   gap: 0.875rem;
   padding: 0.875rem 1.5rem;
+  min-height: 44px;             /* cible tactile accessible */
   color: var(--ink-muted);
   text-decoration: none;
   font-family: var(--font-display);
@@ -92,18 +98,18 @@
   border-left: 3px solid transparent;
 
   &:hover {
-    background: rgba(193, 164, 102, 0.12);
+    background: var(--ink-hover);
     color: var(--ink-light);
+
+    svg { color: var(--ink-light); }
   }
 
   &.active {
     background: var(--ink-raised);
     color: var(--ink-light);
-    border-left-color: var(--ink-accent);
+    border-left-color: var(--accent-gold);
 
-    svg {
-      color: var(--ink-accent);
-    }
+    svg { color: var(--ink-accent); }
   }
 
   svg {
@@ -118,45 +124,77 @@
 
 /* === SIDEBAR FOOTER === */
 .sidebar-footer {
-  padding: 1.5rem;
-  border-top: 1px solid rgba(193, 164, 102, 0.12);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--ink-hover);
+  margin-top: auto;
+  flex-shrink: 0;
 }
 
 .user-info {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  flex: 1;
+  min-width: 0;
 }
 
 .user-avatar {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  background: rgba(193, 164, 102, 0.15);
+  background: var(--ink-tint);
   display: flex;
   align-items: center;
   justify-content: center;
-  
-  svg {
-    color: var(--ink-accent);
-  }
+  color: var(--ink-accent);
+  flex-shrink: 0;
 }
 
 .user-details {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  
-  .user-name {
+  flex: 1;
+  min-width: 0;
+
+  .user-nom {
+    display: block;
+    color: var(--ink-light);
     font-family: var(--font-display);
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: #fff;
+    font-size: 0.88rem;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  
+
   .user-role {
-    font-size: 0.75rem;
+    display: block;
     color: var(--ink-muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+}
+
+.logout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  background: none;
+  border: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+  padding: 0.4rem;
+  border-radius: var(--radius-sm);
+  transition: var(--transition);
+  flex-shrink: 0;
+
+  &:hover {
+    color: var(--danger);
+    background: var(--danger-tint);
   }
 }
 
@@ -175,21 +213,26 @@
   padding: 1rem 1.5rem;
   background: var(--surface);
   border-bottom: 1px solid var(--border-color);
-  
+
   .menu-toggle {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     background: none;
     border: none;
     color: var(--text-main);
     cursor: pointer;
     padding: 0.5rem;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     transition: var(--transition);
-    
+
     &:hover {
       background: var(--bg-secondary);
     }
   }
-  
+
   .page-title {
     font-family: var(--font-display);
     font-size: 1.25rem;
@@ -211,7 +254,7 @@
 .sidebar-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(36, 31, 22, 0.5);
+  background: var(--overlay-strong);
   backdrop-filter: blur(4px);
   z-index: 99;
   animation: fadeIn 0.3s ease;
@@ -229,77 +272,17 @@
     left: 0;
     top: 0;
     transform: translateX(-100%);
-    
+
     &.open {
       transform: translateX(0);
     }
   }
-  
+
   .mobile-header {
     display: flex;
   }
-  
+
   .content-wrapper {
     padding: 1.5rem 1rem;
-  }
-}
-.sidebar-footer {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
-  border-top: 1px solid rgba(193,164,102,0.12);
-  margin-top: auto;
-}
-
-.user-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: rgba(193,164,102,0.15);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--ink-accent);
-  flex-shrink: 0;
-}
-
-.user-details {
-  flex: 1;
-  min-width: 0;
-
-  .user-nom {
-    display: block;
-    color: #fff;
-    font-family: var(--font-display);
-    font-size: 0.88rem;
-    font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .user-role {
-    display: block;
-    color: var(--ink-muted);
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-}
-
-.btn-logout {
-  background: none;
-  border: none;
-  color: var(--ink-muted);
-  cursor: pointer;
-  padding: 0.4rem;
-  border-radius: var(--radius-sm);
-  transition: var(--transition);
-  flex-shrink: 0;
-
-  &:hover {
-    color: var(--danger);
-    background: rgba(178, 58, 46, 0.2);
   }
 }

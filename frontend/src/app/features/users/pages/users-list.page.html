@@ -68,7 +68,7 @@
 
   <!-- ── SKELETON ──────────────────────────────── -->
   <div class="table-wrapper" *ngIf="loading()">
-    <table class="users-table">
+    <table class="table users-table">
       <thead>
         <tr>
           <th>Utilisateur</th><th>Identifiant</th>
@@ -98,7 +98,7 @@
   <!-- ── TABLEAU ───────────────────────────────── -->
   <div class="table-wrapper"
     *ngIf="!loading() && utilisateursFiltres().length > 0">
-    <table class="users-table">
+    <table class="table users-table">
       <thead>
         <tr>
           <th>Utilisateur</th>
@@ -175,7 +175,7 @@
 
     <div class="modal-header">
       <h2>{{ modeEdition() ? 'Modifier l\'utilisateur' : 'Ajouter un utilisateur' }}</h2>
-      <button class="btn-icon" (click)="fermerModal()">
+      <button type="button" class="btn-icon" (click)="fermerModal()" aria-label="Fermer la fenêtre">
         <svg lucideX size="20"></svg>
       </button>
     </div>

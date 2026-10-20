@@ -16,10 +16,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  background: var(--danger-bg);
-  color: var(--danger);
-  padding: var(--space-4);
-  border-radius: var(--radius-sm);
   margin: var(--space-4) 0;
 }
 
@@ -97,18 +93,7 @@
 .mini-row:last-child { border-bottom: none; }
 .montant { font-family: var(--font-display); font-weight: 600; color: var(--text-main); }
 
-.badge {
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: var(--text-xs);
-  padding: .25rem .75rem;
-  border-radius: 20px;
-  display: inline-flex;
-  align-items: center;
-  gap: .35rem;
-}
-.badge-success { background: var(--success-bg); color: var(--success); }
-.badge-danger  { background: var(--danger-bg);  color: var(--danger); }
+/* Les badges utilisent les classes globales de styles.scss. */
 
 /* ── Graphique en barres verticales (emprunts/mois) ── */
 .bar-chart {
@@ -196,25 +181,13 @@
 }
 .empty-icon { color: var(--text-light); margin-bottom: var(--space-2); }
 
-/* ── Skeleton ───────────────────────────────────── */
-.skeleton-card { gap: var(--space-2); }
-.skeleton {
-  background: linear-gradient(90deg, #F1EADA 25%, #E6DFCE 50%, #F1EADA 75%);
-  background-size: 200% 100%;
-  animation: loading-shimmer 1.5s infinite;
-  border-radius: var(--radius-sm);
-}
+/* ── Skeleton (dimensions locales) ───────────────── */
+.loading-card { gap: var(--space-2); }
 .sk-icon  { width: 22px; height: 22px; border-radius: 50%; }
 .sk-nb    { width: 50%; height: 28px; }
 .sk-label { width: 80%; height: 14px; }
 
-@keyframes loading-shimmer {
-  0%   { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
 /* ── Accessibilité : mouvement réduit ──────────────── */
 @media (prefers-reduced-motion: reduce) {
   .kpi-card, .bar, .hbar-fill { transition: none; }
-  .skeleton { animation: none; background: var(--surface-sunken); }
 }
