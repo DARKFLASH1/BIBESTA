@@ -1,6 +1,6 @@
 # BIBESTA — Documentation API REST
 
-> Documentation complète des endpoints REST du backend BIBESTA (Spring Boot 3 / Java 21).
+> Documentation complète des endpoints REST du backend BIBESTA (Spring Boot 3.3.5 / Java 17).
 > Source de vérité : les contrôleurs (`Backend/src/main/java/com/bibliotheque/bibesta/controller/`).
 > Dernière mise à jour : 20/10/2026 (Phase 5 — P5.5).
 
@@ -78,7 +78,8 @@ Quatre niveaux d'accès utilisés dans cette doc :
 ### Principe
 
 1. Le client envoie son identifiant et son mot de passe à `POST /api/auth/login`.
-2. Le serveur répond avec un **token JWT** valide **24 heures**.
+2. Le serveur répond avec un **token JWT**. Durée de vie configurable via `JWT_EXPIRATION`
+   (défaut applicatif : **30 minutes** ; `.env.example` livré : **24 heures**).
 3. Le client inclut le token dans chaque requête suivante :
 
 ```

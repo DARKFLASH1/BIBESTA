@@ -117,8 +117,8 @@ Règles :
 ### Backend (Spring Boot 3.3.5, Java 17)
 
 - **Aucun credential en dur** : toute la chaîne, du contrôleur au modèle, lit les secrets via variables d'environnement (`${DB_USERNAME}`, `${DB_PASSWORD}`, `${JWT_SECRET}`) — le démarrage échoue si elles sont absentes.
-- **`@Transactional`** sur toute écritüre multitable.
-- **`ddl-auto`** : `update` uniquement en dev / Docker (profil `dev`) ; `toc` (`validate`) en prod.
+- **`@Transactional`** sur toute écriture multitable.
+- **`ddl-auto`** : `update` uniquement en dev / Docker (profil `dev`) ; `prod` (`validate`) en prod.
 - **Logique métier uniquement dans la couche `service`** (le `controller` sécurise et délègue).
 - **Conventions Java** : `PascalCase` pour les enums et classes, `camelCase` pour champs/méthodes, `snake_case` en base (via `@Table`/`@Column`).
 - **Open Session in View désactivé** : toute relation `lazy` doit être explicitement chargée (`EntityGraph`, `JOIN FETCH`).

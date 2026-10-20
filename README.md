@@ -103,21 +103,21 @@ L'application sera accessible sur http://localhost:4200
 
 ## 👥 Identifiants de Test
 
-> ⚠️ Les compte rendus ci-dessous ne sont plus créés automatiquement (les scripts d'initialisation SQL ont été retirés). Créer l'utilisateur initial directement en base (mots de passe hachés BCrypt), puis les autres via l'API.
+> ⚠️ Les comptes rendus ci-dessous ne sont plus créés automatiquement (les scripts d'initialisation SQL ont été retirés). Créer l'utilisateur initial directement en base (mots de passe hachés BCrypt), puis les autres via l'API.
 
-| Rôle | Email | Mot de passe | Permissions |
-|------|-------|--------------|-------------|
-| Administrateur | admin@bibesta.com | admin123 | Accès complet |
-| Bibliothécaire | biblio@bibesta.com | biblio123 | Gestion livres, emprunts, utilisateurs |
-| Étudiant | etudiant@bibesta.com | user123 | Emprunter, consulter historique |
-| Enseignant | prof@bibesta.com | prof123 | Emprunter (quota étendu) |
-| Public | public@bibesta.com | public123 | Emprunter (quota limité) |
+| Rôle | Identifiant | Mot de passe | Permissions |
+|------|-------------|--------------|-------------|
+| BIBLIOTHECAIRE (admin) | admin | admin123 | Accès complet |
+| BIBLIOTHECAIRE | biblio | biblio123 | Gestion livres, emprunts, utilisateurs |
+| ETUDIANT | etudiant | user123 | Emprunter, consulter historique |
+| ENSEIGNANT | prof | prof123 | Emprunter (quota étendu) |
+| PUBLIC | public | public123 | Emprunter (quota limité) |
 
 ## 📋 Fonctionnalités Implémentées
 
 ### Backend
 - ✅ Authentification JWT (token en mémoire, pas de persistance)
-- ✅ Gestion des rôles (ADMIN, BIBLIOTHECAIRE, ETUDIANT, ENSEIGNANT, PUBLIC)
+- ✅ Gestion des rôles (BIBLIOTHECAIRE, ETUDIANT, ENSEIGNANT, PUBLIC)
 - ✅ CRUD complet: Livres, Exemplaires, Utilisateurs, Emprunts, Réservations, Amendes, Paiements, Abonnements, Notifications
 - ✅ Règles métier: quotas d'emprunts, amendes automatiques, file d'attente de réservations
 - ✅ Pagination server-side sur les listes principales
@@ -306,8 +306,8 @@ server.port=8081
 | GET | /api/statistiques/dashboard | Stats dashboard | ✅ BIBLIOTHECAIRE |
 | GET | /api/reservations | Toutes réservations | ✅ BIBLIOTHECAIRE |
 | POST | /api/reservations | Réserver un livre | ✅ Utilisateur connecté |
-| GET | /api/amendes | Amendes utilisateur | ✅ Propriétaire |
-| POST | /api/paiements | Payer une amende | ✅ Propriétaire |
+| GET | /api/amendes/utilisateur/{id} | Amendes d'un utilisateur | ✅ Propriétaire ou Bibliothécaire |
+| POST | /api/paiements/amende/{id}?methodePaiement=ESPECES | Payer une amende | ✅ Bibliothécaire |
 
 ## 📝 Notes de Développement
 
@@ -320,7 +320,6 @@ server.port=8081
 
 - [ ] Tests d'intégration avec Testcontainers
 - [ ] Swagger/OpenAPI documentation
-- [ ] Pagination serveur pour les grandes listes
 - [ ] Websockets pour notifications en temps réel
 - [ ] Export PDF des rapports
 - [ ] Recherche full-text Elasticsearch

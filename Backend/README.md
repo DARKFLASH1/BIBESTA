@@ -251,8 +251,8 @@ Ce sont les règles que le système applique automatiquement. Elles sont toutes 
 | GET | `/reservations/{id}` | Une réservation | Bibliothécaire |
 | GET | `/reservations/utilisateur/{id}` | Réservations d'un utilisateur | Propriétaire ou Bibliothécaire |
 | GET | `/reservations/utilisateur/{id}/en-attente` | Réservations en attente | Propriétaire ou Bibliothécaire |
-| POST | `/reservations?utilisateurId=&livreId=` | Créer une réservation | Bibliothécaire |
-| PUT | `/reservations/{id}/annuler` | Annuler une réservation | Bibliothécaire |
+| POST | `/reservations?utilisateurId=&livreId=` | Créer une réservation | Propriétaire ou Bibliothécaire |
+| PUT | `/reservations/{id}/annuler` | Annuler une réservation | Propriétaire ou Bibliothécaire |
 | PUT | `/reservations/confirmer/{livreId}` | Confirmer manuellement | Bibliothécaire |
 
 ### Amendes
@@ -324,7 +324,9 @@ Ce sont les règles que le système applique automatiquement. Elles sont toutes 
 Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
 ```
 
-Le token expire après **30 minutes** par défaut (variable `JWT_EXPIRATION`, en millisecondes — pas de refresh token : à l'expiration, l'utilisateur se reconnecte).
+Le token expire après **30 minutes** par défaut (variable `JWT_EXPIRATION`, en millisecondes —
+défaut applicatif : 30 minutes ; `.env.example` livré : **24 heures**. Pas de refresh token :
+à l'expiration, l'utilisateur se reconnecte).
 
 ### Niveaux d'accès
 
@@ -442,7 +444,7 @@ Les entités ont des dépendances : créer dans cet ordre.
 3. `POST /api/livres` → créer des livres
 4. `POST /api/exemplaires/livre/{livreId}` → créer des exemplaires
 5. `POST /api/abonnements/utilisateur/{id}` → créer un abonnement
-6. `POST /api/paiements/abonnement/{id}` → payer l'abonnement (nécessaire pour emprunter)
+6. `POST /api/paiements/abonnement/{id}?methodePaiement=ESPECES` → payer l'abonnement (nécessaire pour emprunter)
 7. `POST /api/emprunts` → créer un emprunt
 8. `POST /api/reservations?utilisateurId=&livreId=` → créer une réservation
 
