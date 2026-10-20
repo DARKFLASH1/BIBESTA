@@ -37,8 +37,8 @@ L'application est divisée en deux parties distinctes qui communiquent via une A
 
 | Couche | Technologie | Rôle |
 |---|---|---|
-| Frontend | Angular 19 (Standalone + Signals) | Interface utilisateur dans le navigateur |
-| Backend | Spring Boot 3 (Java 21) | Serveur, logique métier, API REST |
+| Frontend | Angular 22 (Standalone + Signals) | Interface utilisateur dans le navigateur |
+| Backend | Spring Boot 3.3.5 (Java 17) | Serveur, logique métier, API REST |
 | Base de données | MySQL 8 | Stockage persistant des données |
 | Communication | API REST (JSON) | Échange de données entre frontend et backend |
 | Sécurité | Spring Security + JWT | Authentification et autorisation |
@@ -53,8 +53,8 @@ L'application est divisée en deux parties distinctes qui communiquent via une A
 
 ```
 BIBESTA/
-├── backend/                          # Serveur Spring Boot
-│   └── src/main/java/com/example/BIBESTA/
+├── Backend/                             # Serveur Spring Boot
+│   └── src/main/java/com/bibliotheque/bibesta/
 │       ├── BibestaApplication.java   # Point d'entrée + @EnableScheduling
 │       ├── controller/               # Reçoit les requêtes HTTP (endpoints REST)
 │       ├── service/                  # Logique métier (règles, calculs, validations)
@@ -66,13 +66,15 @@ BIBESTA/
 │       │   ├── JwtUtil.java          # Génère et valide les tokens JWT
 │       │   ├── JwtFilter.java        # Intercepte chaque requête pour vérifier le token
 │       │   ├── SecurityConfig.java   # Règles d'accès par route et par rôle
-│       │   └── SecurityUtils.java    # Utilitaire : récupère l'id de l'utilisateur connecté
+│       │   ├── SecurityUtils.java    # Utilitaire : récupère l'id de l'utilisateur connecté
+│       │   ├── ClientIpResolver.java # Résolution de l'IP client (rate limiting)
+│       │   └── ...
 │       └── exception/                # Gestion centralisée des erreurs
 │           ├── GlobalExceptionHandler.java
 │           ├── BusinessException.java     # Règle métier violée → HTTP 400
 │           └── ResourceNotFoundException.java # Ressource introuvable → HTTP 404
 │
-└── frontend/                         # Application Angular 19
+└── frontend/                         # Application Angular 22
     └── src/app/
         ├── core/                     # Services globaux, guards, intercepteurs
         ├── shared/                   # Composants réutilisables
@@ -83,7 +85,7 @@ BIBESTA/
             ├── loans/                # Emprunts et retours
             ├── reservations/         # Réservations
             ├── notifications/        # Centre de notifications
-            └── reports/              # Statistiques (prévu)
+            └── reports/              # Statistiques (dashboard bibliothécaire)
 ```
 
 ### Comment les couches communiquent
@@ -180,9 +182,9 @@ Ce sont les règles que le système applique automatiquement. Elles sont toutes 
 
 ## 6. Endpoints API
 
-**Base URL :** `http://localhost:8080`
+**Base URL :** `http://localhost:8080/api`
 
-> Les routes sont en français, sans préfixe `/api`.
+> Toutes les routes sont préfixées par `/api` (`server.servlet.context-path=/api`). Le tableau ci-dessous liste les chemins relatifs : lire `/livres` comme `/api/livres`.
 
 ### Authentification
 
@@ -320,7 +322,7 @@ Ce sont les règles que le système applique automatiquement. Elles sont toutes 
 Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
 ```
 
-Le token expire après **24 heures**. Après expiration, l'utilisateur doit se reconnecter.
+Le token expire après **30 minutes** par défaut (variable `JWT_EXPIRATION`, en millisecondes — pas de refresh token : à l'expiration, l'utilisateur se reconnecte).
 
 ### Niveaux d'accès
 
@@ -359,10 +361,31 @@ Le serveur exécute automatiquement des tâches chaque nuit à **1h du matin** (
 
 ### Prérequis
 
-- Java 21+
-- Node.js 18+ et npm
-- MySQL 8+
+- Java 17+
+- Node.js 20+ et npm
+- MySQL 8 (ou Docker)
 - Maven 3.8+
+
+### Fichier d'environnement (`.env`)
+
+Aucun secret n'est écrit en dur dans le code : le backend exige les variables
+`DB_USERNAME`, `DB_PASSWORD` et `JWT_SECRET` (démarrage en échec sinon).
+
+```bash
+cp .env.example .env   # à la racine du projet, puis remplir les valeurs
+```
+
+Variables requises (voir `.env.example`) :
+
+| Variable | Rôle |
+|---|---|
+| `MYSQL_ROOT_PASSWORD` / `MYSQL_USERNAME` / `MYSQL_PASSWORD` / `MYSQL_DATABASE` | Credentials MySQL (Docker) |
+| `DB_USERNAME` / `DB_PASSWORD` | Credentials lus par Spring Data |
+| `JWT_SECRET` | Clé de signature JWT (min. 32 caractères, `openssl rand -base64 48`) |
+| `JWT_EXPIRATION` | TTL du token en ms (défaut : 30 min) |
+| `CORS_ALLOWED_ORIGINS` | Origines autorisées (défaut : `http://localhost:4200`) |
+
+> `.env` contient des secrets : il est dans `.gitignore` et ne doit **jamais** être versionné.
 
 ### Base de données
 
@@ -372,53 +395,54 @@ CREATE DATABASE bibliotheque CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 ### Configuration backend
 
-Dans `backend/src/main/resources/application.properties` :
+Dans `Backend/src/main/resources/application.properties`, tout est piloté par les
+variables d'environnement (aucune valeur sensible en dur) :
 
 ```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/bibliotheque
-spring.datasource.username=TON_UTILISATEUR_MYSQL
-spring.datasource.password=TON_MOT_DE_PASSE
+spring.datasource.username=${DB_USERNAME}
+spring.datasource.password=${DB_PASSWORD}
 
-spring.jpa.hibernate.ddl-auto=update
-spring.jpa.show-sql=false
+# Local / Docker : schéma géré par Hibernate (DDL_AUTO=update).
+# Prod : validate. Penser à des migrations (Flyway) pour évoluer.
+spring.jpa.hibernate.ddl-auto=${DDL_AUTO:validate}
 
-app.jwt.secret=TON_SECRET_JWT_LONG_ET_ALEATOIRE
+app.jwt.secret=${JWT_SECRET}
+app.jwt.expiration=${JWT_EXPIRATION:1800000}
+app.cors.allowed-origins=${CORS_ALLOWED_ORIGINS:http://localhost:4200}
 ```
-
-> Hibernate crée les tables automatiquement au premier démarrage (`ddl-auto=update`). Ne jamais créer les tables manuellement.
 
 ### Démarrage backend
 
 ```bash
-cd backend
-mvn clean install
-mvn spring-boot:run
+cd Backend
+set -a && source ../.env && set +a
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
-Le serveur démarre sur `http://localhost:8080`.
+Le serveur démarre sur `http://localhost:8080/api`.
 
 ### Démarrage frontend
 
 ```bash
 cd frontend
 npm install
-ng serve
+npm start -- --proxy-config proxy.conf.json
 ```
 
-L'interface est accessible sur `http://localhost:4200`.
+L'interface est accessible sur `http://localhost:4200`, et le proxy redirige `/api` vers `http://localhost:8080/api`.
 
 ### Ordre de création des données de test (Postman)
 
 Les entités ont des dépendances : créer dans cet ordre.
 
-1. `POST /auth/login` → récupérer le token (créer d'abord un bibliothécaire en base directement)
-2. `POST /utilisateurs` → créer des lecteurs
-3. `POST /livres` → créer des livres
-4. `POST /exemplaires/livre/{livreId}` → créer des exemplaires
-5. `POST /abonnements/utilisateur/{id}` → créer un abonnement
-6. `POST /paiements/abonnement/{id}` → payer l'abonnement (nécessaire pour emprunter)
-7. `POST /emprunts` → créer un emprunt
-8. `POST /reservations?utilisateurId=&livreId=` → créer une réservation
+1. `POST /api/auth/login` → récupérer le token (créer d'abord un bibliothécaire en base directement, mot de passe haché BCrypt)
+2. `POST /api/utilisateurs` → créer des lecteurs
+3. `POST /api/livres` → créer des livres
+4. `POST /api/exemplaires/livre/{livreId}` → créer des exemplaires
+5. `POST /api/abonnements/utilisateur/{id}` → créer un abonnement
+6. `POST /api/paiements/abonnement/{id}` → payer l'abonnement (nécessaire pour emprunter)
+7. `POST /api/emprunts` → créer un emprunt
+8. `POST /api/reservations?utilisateurId=&livreId=` → créer une réservation
 
 ---
 
@@ -445,7 +469,7 @@ Les entités ont des dépendances : créer dans cet ordre.
 
 | Sujet | Statut |
 |---|---|
-| `ConfirmationDialogComponent` non utilisé, 8 `alert()`/`confirm()` natifs restants | 🔄 En cours — le composant a été entièrement retravaillé (signaux Angular 19, design system, accessibilité clavier, variante `danger`) mais **pas encore branché** dans les 8 fichiers concernés |
+| `ConfirmationDialogComponent` non utilisé, 8 `alert()`/`confirm()` natifs restants | 🔄 En cours — le composant a été entièrement retravaillé (signaux Angular, design system, accessibilité clavier, variante `danger`) mais **pas encore branché** dans les 8 fichiers concernés |
 | `EtatExemplaire` (frontend) fusionne état physique et disponibilité, contrairement au backend qui sépare `etatPhysique` / `statutDisponibilite` | ⏳ Non commencé |
 | `ExemplaireService` frontend dédié (chargement de la disponibilité à la demande, pas en bulk) | ⏳ Non commencé |
 

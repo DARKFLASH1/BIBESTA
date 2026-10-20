@@ -10,11 +10,11 @@ Application complète de gestion de bibliothèque avec authentification JWT, rô
 ## 🏗️ Architecture
 
 ```
-┌─────────────┐     ┌──────────────┐     ┌─────────────┐
-│   Angular   │────▶│ Spring Boot  │────▶│   MySQL     │
-│  (Port 80)  │     │  (Port 8080) │     │ (Port 3306) │
-│   Frontend  │◀────│   Backend    │◀────│  Database   │
-└─────────────┘     └──────────────┘     └─────────────┘
+┌───────────────┐     ┌──────────────────┐     ┌─────────────┐
+│    Angular    │────▶│   Spring Boot    │────▶│    MySQL    │
+│ (Port 4200)   │     │ (Port 8080, /api)│     │ (Port 3306) │
+│   Frontend    │◀────│     Backend      │◀────│  Database   │
+└───────────────┘     └──────────────────┘     └─────────────┘
 ```
 
 ### Technologies Utilisées
@@ -43,41 +43,49 @@ Application complète de gestion de bibliothèque avec authentification JWT, rô
 ### Option 1: Avec Docker (Recommandé)
 
 ```bash
-# Lancer tous les services (MySQL, Backend, Frontend)
-docker-compose up --build
+# 1. Créer le fichier d'environnement (obligatoire : les credentials
+#    et JWT_SECRET sont exigés au démarrage, jamais en dur)
+cp .env.example .env
+#    → remplir les valeurs (MYSQL_PASSWORD, JWT_SECRET, ...)
+
+# 2. Lancer tous les services (MySQL, Backend, Frontend)
+docker compose up --build
 
 # Ou en arrière-plan
-docker-compose up -d --build
+docker compose up -d --build
 ```
 
 L'application sera accessible sur:
-- **Frontend:** http://localhost:80
+- **Frontend:** http://localhost:4200 (conteneur Nginx `4200:80`)
 - **Backend API:** http://localhost:8080/api
-- **MySQL:** localhost:3306
+- **MySQL:** non exposé à l'hôte (réseau Docker interne uniquement)
 
 ### Option 2: Manuellement (Développement)
 
 #### Prérequis
 - Java 17+
 - Node.js 20+
+- Docker ou MySQL 8
 - Maven 3.8+
-- MySQL 8.0
 
 #### 1. Base de données
 ```sql
 CREATE DATABASE bibliotheque;
--- Les tables et données seront créées automatiquement au démarrage
 ```
 
 #### 2. Backend
+Le backend exige les variables `DB_USERNAME`, `DB_PASSWORD` et `JWT_SECRET`
+(démarrage en échec si absentes — aucun secret en dur dans le code).
+Utiliser le profil `dev` avec un fichier `.env` à la racine :
 ```bash
+cp .env.example .env   # puis remplir les valeurs
+
 cd Backend
-./mvnw spring-boot:run
-# ou
-mvn spring-boot:run
+set -a && source ../.env && set +a
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
-Variables d'environnement optionnelles:
+Variables d'environnement principales (voir `.env.example`) :
 ```bash
 export DB_USERNAME=votre_user
 export DB_PASSWORD=votre_password
@@ -95,6 +103,8 @@ L'application sera accessible sur http://localhost:4200
 
 ## 👥 Identifiants de Test
 
+> ⚠️ Les compte rendus ci-dessous ne sont plus créés automatiquement (les scripts d'initialisation SQL ont été retirés). Créer l'utilisateur initial directement en base (mots de passe hachés BCrypt), puis les autres via l'API.
+
 | Rôle | Email | Mot de passe | Permissions |
 |------|-------|--------------|-------------|
 | Administrateur | admin@bibesta.com | admin123 | Accès complet |
@@ -110,7 +120,9 @@ L'application sera accessible sur http://localhost:4200
 - ✅ Gestion des rôles (ADMIN, BIBLIOTHECAIRE, ETUDIANT, ENSEIGNANT, PUBLIC)
 - ✅ CRUD complet: Livres, Exemplaires, Utilisateurs, Emprunts, Réservations, Amendes, Paiements, Abonnements, Notifications
 - ✅ Règles métier: quotas d'emprunts, amendes automatiques, file d'attente de réservations
-- ✅ Scripts SQL d'initialisation (schema.sql + data.sql)
+- ✅ Pagination server-side sur les listes principales
+- ✅ Rate limiting sur l'endpoint de login (anti brute-force)
+- ✅ Schéma généré par Hibernate (aucun script SQL d'initialisation)
 - ✅ Tests unitaires (JUnit 5 + Mockito)
 - ✅ CORS configuré pour localhost:4200
 - ✅ Endpoint statistiques dashboard
@@ -123,56 +135,67 @@ L'application sera accessible sur http://localhost:4200
 - ✅ Guards: auth.guard.ts, role.guard.ts
 - ✅ Composants: Livres, Emprunts, Réservations, Amendes, Utilisateurs, Dashboard
 - ✅ Pas de MOCK DATA - Tous les appels API sont réels
+- ✅ Design system avec tokens SCSS (`_tokens.scss`, encre/laiton)
+- ✅ Composant ConfirmationDialog accessible (clavier, variante danger)
 - ✅ Proxy configuration pour développement
 - ✅ Typage fort TypeScript (interfaces pour toutes les réponses API)
+- ✅ Tests unitaires Vitest (services, guards)
 
 ## 📁 Structure du Projet
 
 ```
 /workspace
 ├── README.md                 # Ce fichier
-├── docker-compose.yml        # Orchestration Docker
+├── .env.example              # Modèle de variables d'environnement
+├── docker-compose.yml        # Orchestration Docker (dev)
+├── docker-compose.prod.yml   # Orchestration Docker (prod)
 ├── Backend/
-│   ├── Dockerfile           # Image Spring Boot
+│   ├── Dockerfile            # Image Spring Boot
 │   ├── pom.xml
-│   └── src/main/
-│       ├── java/com/example/BIBESTA/
-│       │   ├── controller/   # 12 contrôleurs REST
-│       │   ├── service/      # Logique métier
-│       │   ├── repository/   # Spring Data JPA
-│       │   ├── model/        # Entités JPA
-│       │   ├── dto/          # Data Transfer Objects
-│       │   ├── security/     # JWT, SecurityConfig
-│       │   └── exception/    # Gestion d'erreurs
-│       └── resources/
-│           ├── application.properties
-│           └── db/
-│               ├── schema.sql
-│               └── data.sql
+│   └── src/
+│       ├── main/
+│       │   ├── java/com/bibliotheque/bibesta/
+│       │   │   ├── BibestaApplication.java
+│       │   │   ├── controller/   # 12 contrôleurs REST
+│       │   │   ├── service/      # Logique métier
+│       │   │   ├── repository/   # Spring Data JPA
+│       │   │   ├── model/        # Entités JPA
+│       │   │   ├── dto/          # Data Transfer Objects + Mapper
+│       │   │   ├── security/     # JWT, SecurityConfig, rate limiting
+│       │   │   └── exception/    # Gestion d'erreurs centralisée
+│       │   └── resources/
+│       │       ├── application.properties     # Config commune (variables d'env uniquement)
+│       │       ├── application-dev.properties # Profil local (ddl-auto=update)
+│       │       └── application-prod.properties
+│       └── test/java/            # Tests JUnit 5 + Mockito
 └── frontend/
-    ├── Dockerfile           # Image Angular + Nginx
-    ├── nginx.conf           # Configuration Nginx
-    ├── proxy.conf.json      # Proxy dev vers backend
+    ├── Dockerfile            # Image Angular + Nginx
+    ├── nginx.conf            # Configuration Nginx + headers sécurité
+    ├── proxy.conf.json       # Proxy dev /api → http://localhost:8080
+    ├── vitest.config.ts      # Configuration des tests Vitest
     ├── angular.json
+    ├── package.json
     └── src/app/
         ├── core/
-        │   ├── guards/      # auth.guard, role.guard
-        │   ├── interceptors/# auth.interceptor, error.interceptor
-        │   ├── services/    # 12 services HTTP
-        │   └── models/      # Interfaces TypeScript
-        ├── features/        # Modules fonctionnels
-        │   ├── auth/
-        │   ├── books/
-        │   ├── loans/
-        │   ├── reservations/
-        │   ├── fines/
-        │   ├── users/
-        │   ├── subscriptions/
-        │   ├── notifications/
-        │   └── bibliothecaire/
-        │       └── dashboard/
+        │   ├── guards/       # auth.guard, role.guard
+        │   ├── interceptors/ # auth.interceptor, error.interceptor
+        │   ├── models/       # Interfaces TypeScript
+        │   └── services/     # auth.service
+        ├── features/         # Un dossier par domaine fonctionnel
+        │   ├── auth/         # Connexion / déconnexion
+        │   ├── users/        # Gestion des utilisateurs
+        │   ├── books/        # Catalogue et gestion des livres
+        │   ├── loans/        # Emprunts et retours
+        │   ├── reservations/ # Réservations
+        │   ├── fines/        # Amendes
+        │   ├── subscriptions/# Abonnements
+        │   ├── notifications/# Notifications
+        │   ├── reports/      # Statistiques (dashboard)
+        │   └── bibliothecaire/ # Pages réservées au bibliothécaire
+        ├── layout/           # Gabarits globaux (navigation)
         └── shared/
-            └── components/
+            ├── components/   # Composants réutilisables
+            └── confirmation-dialog/ # Boîte de dialogue accessible
 ```
 
 ## 🔧 Commandes Utiles
@@ -210,17 +233,17 @@ npm test
 ### Docker
 ```bash
 # Tout lancer
-docker-compose up --build
+docker compose up --build
 
 # Arrêter
-docker-compose down
+docker compose down
 
 # Voir les logs
-docker-compose logs -f
+docker compose logs -f
 
 # Reconstruire un service
-docker-compose build backend
-docker-compose up -d backend
+docker compose build backend
+docker compose up -d backend
 ```
 
 ## 🧪 Tests
@@ -235,7 +258,9 @@ Les tests unitaires couvrent les règles métier critiques:
 Exécuter: `./mvnw test`
 
 ### Frontend
-Tests à implémenter pour les composants et services.
+Tests unitaires Vitest sur les services, guards et pages clés.
+
+Exécuter: `npm test`
 
 ## 🛠️ Dépannage
 
@@ -287,8 +312,8 @@ server.port=8081
 ## 📝 Notes de Développement
 
 - **Version Spring Boot 3.3.5**: Version stable recommandée pour un portfolio. Évite les versions 4.x encore expérimentales.
-- **JWT Secret**: Toujours utiliser une variable d'environnement en production.
-- **Scripts SQL**: `schema.sql` et `data.sql` s'exécutent automatiquement au premier démarrage.
+- **JWT Secret**: Toujours utiliser une variable d'environnement en production (`.env`, `.env.example` contient le modèle). TTL par défaut : 30 minutes (`JWT_EXPIRATION`), sans refresh token persistant.
+- **Base de données**: aucun script d'initialisation SQL versionné. En dev, Hibernate crée le schéma (`ddl-auto=update` via profil `dev` / Docker). En prod : `validate` (migrations à venir).
 - **Proxy Frontend**: Le fichier `proxy.conf.json` redirige `/api` vers `http://localhost:8080`.
 
 ## 🎯 Prochaines Améliorations Possibles
