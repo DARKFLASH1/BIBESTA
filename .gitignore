@@ -30,6 +30,12 @@ mvnw.cmd
 # IDE tools
 .claude/
 .opencode/
+
+# Documents de travail locaux : jamais commités
+# (plans de démo, notes de phases, override de ports Docker locaux)
+/PLAN*.md
+/docker-compose.override.yml
+/docs/notes-locales/
 # Plan local (non versionné) — archivé et versionné sous docs/archive/
 PLAN_CORRECTIONS_AUDIT.md
 !docs/archive/PLAN_CORRECTIONS_AUDIT.md
