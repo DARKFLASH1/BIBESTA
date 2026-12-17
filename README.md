@@ -12,7 +12,7 @@ Application complète de gestion de bibliothèque avec authentification JWT, rô
 ```
 ┌───────────────┐     ┌──────────────────┐     ┌─────────────┐
 │    Angular    │────▶│   Spring Boot    │────▶│    MySQL    │
-│ (Port 4200)   │     │ (Port 8080, /api)│     │ (Port 3306) │
+│ (Port 4200)   │     │ (8081 local, /api)│     │ (Port 3306) │
 │   Frontend    │◀────│     Backend      │◀────│  Database   │
 └───────────────┘     └──────────────────┘     └─────────────┘
 ```
@@ -106,7 +106,19 @@ L'application sera accessible sur http://localhost:4200
 
 ## 👥 Identifiants de Test
 
-> ⚠️ Les comptes rendus ci-dessous ne sont plus créés automatiquement (les scripts d'initialisation SQL ont été retirés). Créer l'utilisateur initial directement en base (mots de passe hachés BCrypt), puis les autres via l'API.
+> Compte présent dans la base de démonstration (volume Docker conservé) :
+>
+> | Rôle | Identifiant | Mot de passe |
+> |------|-------------|--------------|
+> | BIBLIOTHECAIRE (admin) | `admin` | `admin123` |
+>
+> Les autres comptes de la table `utilisateur` (`emartin`, `tdubois`, `spetit`,
+> `mdurand`, `sleroy`, `mpetit`, `sblanc`, …) ont été créés via l'API : leur
+> mot de passe n'est pas documenté, le réinitialiser (hash BCrypt) si besoin.
+>
+> Aucun script d'initialisation SQL n'est versionné : sur un clone vierge,
+> créer le premier utilisateur directement en base (mots de passe hachés
+> BCrypt), puis les autres via l'API.
 
 | Rôle | Identifiant | Mot de passe | Permissions |
 |------|-------------|--------------|-------------|
@@ -115,6 +127,9 @@ L'application sera accessible sur http://localhost:4200
 | ETUDIANT | etudiant | user123 | Emprunter, consulter historique |
 | ENSEIGNANT | prof | prof123 | Emprunter (quota étendu) |
 | PUBLIC | public | public123 | Emprunter (quota limité) |
+
+> Ces cinq lignes sont le **modèle des comptes à créer** (règles de rôle) :
+> elles ne préexistent pas dans la base.
 
 ## 📋 Fonctionnalités Implémentées
 
@@ -174,7 +189,7 @@ L'application sera accessible sur http://localhost:4200
 └── frontend/
     ├── Dockerfile            # Image Angular + Nginx
     ├── nginx.conf            # Configuration Nginx + headers sécurité
-    ├── proxy.conf.json       # Proxy dev /api → http://localhost:8080
+    ├── proxy.conf.json       # Proxy dev /api → http://localhost:8081
     ├── vitest.config.ts      # Configuration des tests Vitest
     ├── angular.json
     ├── package.json
@@ -310,7 +325,7 @@ npm run build -- --configuration production   # vérifier le build prod
 4. Vérifier les règles de rôle : un compte ETUDIANT ne doit pas accéder aux pages BIBLIOTHECAIRE
 5. Tester un endpoint protégé sans token (curl → 401) :
    ```bash
-   curl -i http://localhost:8080/api/emprunts/en-retard
+   curl -i http://localhost:8081/api/emprunts/en-retard
    ```
 6. Recharger la page : le JWT étant en mémoire, la session repart sur la page de connexion (comportement attendu)
 
@@ -321,10 +336,18 @@ cd Backend
 set -a && source ../.env && set +a
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 
-# Terminal 2 — frontend avec proxy /api → localhost:8080
+# Terminal 2 — frontend avec proxy /api → localhost:8081
 cd frontend
 npm start -- --proxy-config proxy.conf.json
 ```
+
+Ports et base en local (réglages du `.env`, voir `.env.example`) :
+
+| Réglage | Valeur | Raison |
+|---|---|---|
+| `SERVER_PORT` | `8081` | `8080` est souvent pris par un autre service local |
+| `DB_URL` | `localhost:3309` | `docker-compose.override.yml` publie MySQL sur 3309 ; sans lui, `localhost:3306` peut viser un autre serveur MySQL |
+| `DB_USERNAME` / `DB_PASSWORD` | même valeur que `MYSQL_*` | le backend lit `DB_*`, le compose lit `MYSQL_*` |
 
 ## 🛠️ Dépannage
 
@@ -378,7 +401,7 @@ server.port=8081
 - **Version Spring Boot 3.3.5**: Version stable recommandée pour un portfolio. Évite les versions 4.x encore expérimentales.
 - **JWT Secret**: Toujours utiliser une variable d'environnement en production (`.env`, `.env.example` contient le modèle). TTL par défaut : 30 minutes (`JWT_EXPIRATION`), sans refresh token persistant.
 - **Base de données**: aucun script d'initialisation SQL versionné. En dev, Hibernate crée le schéma (`ddl-auto=update` via profil `dev` / Docker). En prod : `validate` (migrations à venir).
-- **Proxy Frontend**: Le fichier `proxy.conf.json` redirige `/api` vers `http://localhost:8080`.
+- **Proxy Frontend**: Le fichier `proxy.conf.json` redirige `/api` vers `http://localhost:8081` (port local de l'API, `SERVER_PORT` dans `.env`).
 
 ## 🎯 Prochaines Améliorations Possibles
 
