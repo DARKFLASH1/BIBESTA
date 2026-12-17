@@ -1,7 +1,7 @@
 # 📚 BIBESTA - Système de Gestion de Bibliothèque
 
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.5-green.svg)](https://spring.io/projects/spring-boot)
-[![Angular](https://img.shields.io/badge/Angular-22.1.2-red.svg)](https://angular.io/)
+[![Angular](https://img.shields.io/badge/Angular-22.1.7-red.svg)](https://angular.io/)
 [![Java](https://img.shields.io/badge/Java-17-orange.svg)](https://openjdk.java.net/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://www.docker.com/)
 
@@ -21,18 +21,21 @@ Application complète de gestion de bibliothèque avec authentification JWT, rô
 
 **Backend:**
 - Spring Boot 3.3.5 (version stable recommandée pour portfolio)
-- Spring Security + JWT
+- Spring Security + JWT (JJWT 0.11.5)
 - Spring Data JPA / Hibernate
-- MySQL 8.0
+- MySQL 8.4 (H2 pour les tests)
 - Maven
 - Java 17
+- Rate limiting sur le login (anti brute-force)
 
 **Frontend:**
-- Angular 22.1.2
-- RxJS
-- HttpClient
-- Guards (Auth & Role)
-- Interceptors (Auth & Error)
+- Angular 22.1.7 (composants standalone, TypeScript strict)
+- RxJS 7.8 + HttpClient
+- Guards (Auth & Role) + Interceptors (Auth & Error)
+- Angular CDK, icônes Lucide
+- Angular SSR (`@angular/ssr` + Express 5)
+- Design system avec tokens SCSS (`_tokens.scss`, encre/laiton)
+- Tests unitaires Vitest 4, lint ESLint (angular-eslint), Prettier
 
 **DevOps:**
 - Docker & Docker Compose
@@ -248,19 +251,80 @@ docker compose up -d backend
 
 ## 🧪 Tests
 
-### Backend
+### Backend (JUnit 5 + Mockito)
 Les tests unitaires couvrent les règles métier critiques:
 - Quota d'emprunts par rôle
 - Calcul automatique des amendes
 - Gestion de la file d'attente des réservations
 - Validation des abonnements actifs
+- Contrats DTO, intégrité de la pagination et des fetch plans, résolution IP client, tentatives de login
 
-Exécuter: `./mvnw test`
+Exécuter: `./mvnw test` (base H2, aucun MySQL requis)
 
 ### Frontend
 Tests unitaires Vitest sur les services, guards et pages clés.
 
 Exécuter: `npm test`
+
+## 🧪 Procédure de test en local
+
+### 0. Prérequis
+- Java 17+, Maven (wrapper fourni), Node.js 20+, npm 11+, Docker (optionnel mais recommandé)
+
+### 1. Environnement
+```bash
+cp .env.example .env
+# Remplir : MYSQL_ROOT_PASSWORD, MYSQL_DATABASE, MYSQL_USERNAME,
+# MYSQL_PASSWORD, JWT_SECRET (openssl rand -base64 48), JWT_EXPIRATION
+```
+
+### 2. Lancer la stack complète (Docker)
+```bash
+docker compose up --build
+```
+- Frontend : http://localhost:4200
+- API Backend : http://localhost:8080/api
+- Healthcheck API : http://localhost:8080/api/actuator/health
+
+### 3. Tests automatisés Backend
+```bash
+cd Backend
+./mvnw test                 # toute la suite (unitaire, H2)
+./mvnw test -Dtest=EmpruntServiceTest   # une seule classe
+./mvnw clean package        # compile + tests + jar
+```
+
+### 4. Tests automatisés Frontend
+```bash
+cd frontend
+npm install
+npm test        # tests Vitest (mode watch dans le terminal)
+npm run lint    # ESLint
+npm run build -- --configuration production   # vérifier le build prod
+```
+
+### 5. Vérification manuelle de bout en bout
+1. Ouvrir http://localhost:4200 → page de connexion
+2. Se connecter avec un compte de test (cf. tableau des identifiants ci-dessus — à créer en base, mots de passe BCrypt)
+3. Vérifier : dashboard, catalogue livre, création d'emprunt, réservation, amende, abonnement, notification
+4. Vérifier les règles de rôle : un compte ETUDIANT ne doit pas accéder aux pages BIBLIOTHECAIRE
+5. Tester un endpoint protégé sans token (curl → 401) :
+   ```bash
+   curl -i http://localhost:8080/api/emprunts/en-retard
+   ```
+6. Recharger la page : le JWT étant en mémoire, la session repart sur la page de connexion (comportement attendu)
+
+### 6. Développement sans Docker
+```bash
+# Terminal 1 — MySQL local, puis backend
+cd Backend
+set -a && source ../.env && set +a
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+
+# Terminal 2 — frontend avec proxy /api → localhost:8080
+cd frontend
+npm start -- --proxy-config proxy.conf.json
+```
 
 ## 🛠️ Dépannage
 
