@@ -20,9 +20,13 @@ JWT et contrôle des rôles (étudiant, enseignant, public, bibliothécaire).
 | ![Connexion](docs/captures/01-login.png) | ![Catalogue](docs/captures/02-catalogue.png) |
 | **Tableau de bord bibliothécaire** | **Gestion des emprunts** |
 | ![Tableau de bord](docs/captures/03-dashboard-admin.png) | ![Gestion des emprunts](docs/captures/04-emprunts-admin.png) |
+| **Statistiques et rapports** | **Réservations** |
+| ![Statistiques](docs/captures/07-statistiques-admin.png) | ![Réservations](docs/captures/08-reservations-admin.png) |
 
 <p align="center">
-  <img src="docs/captures/05-login-mobile.png" alt="Connexion — version mobile" width="260" />
+  <img src="docs/captures/05-login-mobile.png" alt="Connexion — version mobile" width="230" />
+  &nbsp;&nbsp;
+  <img src="docs/captures/06-catalogue-mobile.png" alt="Catalogue — version mobile" width="230" />
 </p>
 
 ## 🌐 Démo en ligne
