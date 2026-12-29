@@ -1,0 +1,6 @@
+# Proxy /api vers le backend Render (remplacer REMPLACER-PAR-URL-RENDER
+# par le nom réel du service, ex. bibesta-api-xxxx.onrender.com)
+/api/*  https://REMPLACER-PAR-URL-RENDER.onrender.com/api/*  200
+
+# Fallback SPA Angular : toute route inconnue renvoie index.html
+/*      /index.html  200

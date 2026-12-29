@@ -157,6 +157,50 @@
   }
 }
 
+/* ── Comptes de démonstration ────────────────────────── */
+.demo-accounts {
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px dashed var(--border-color);
+  text-align: center;
+
+  .demo-label {
+    display: block;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-light);
+    margin-bottom: 0.6rem;
+  }
+
+  .demo-buttons {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .demo-chip {
+    font-family: var(--font-body);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-pill, 999px);
+    padding: 0.4rem 0.75rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+
+    strong { color: var(--text-main); font-weight: 600; }
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--accent);
+      color: var(--text-main);
+    }
+  }
+}
+
 /* ── Pied de carte ───────────────────────────────────── */
 .footer-note {
   text-align: center;

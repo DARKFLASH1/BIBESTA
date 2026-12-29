@@ -87,11 +87,10 @@
             <scope>test</scope>
         </dependency>
         
-        <!-- H2 Database pour les tests en mémoire -->
+        <!-- H2 Database : tests en mémoire + profil demo (application-demo.properties) -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
-            <scope>test</scope>
         </dependency>
         
         <!-- JWT : génération et vérification des tokens -->

@@ -1,0 +1,22 @@
+# Blueprint Render — BIBESTA (démo portfolio gratuite)
+# Utilisation : Render Dashboard → New → Blueprint → sélectionner ce dépôt.
+# Prérequis : le commit contenant ce fichier doit être sur la branche `main`
+# (ou modifier `branch` ci-dessous pour pointer sur `dev`).
+services:
+  - type: web
+    name: bibesta-api
+    runtime: docker
+    plan: free
+    branch: main
+    rootDir: Backend
+    healthCheckPath: /api/actuator/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: demo
+      - key: JWT_SECRET
+        generateValue: true
+      # Optionnel : uniquement si le frontend appelle l'API directement
+      # (avec le proxy Netlify, les appels sont same-origin → inutile).
+      # - key: CORS_ALLOWED_ORIGINS
+      #   sync: false

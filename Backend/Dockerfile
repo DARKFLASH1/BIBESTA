@@ -11,4 +11,5 @@ FROM eclipse-temurin:17-jre-alpine-3.24
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# -Xmx256m : tient dans les 512 Mo du plan Free Render
+ENTRYPOINT ["java", "-Xmx256m", "-jar", "app.jar"]

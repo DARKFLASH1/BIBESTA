@@ -26,6 +26,12 @@ export class LoginComponent {
   chargement  = signal(false);
   motDePasseVisible = false; // toggle afficher/masquer mot de passe
 
+  /** Pré-remplit un compte de démonstration (profil backend `demo`). */
+  remplirCompte(identifiant: 'demo' | 'admin'): void {
+    this.credentials = { identifiant, motDePasse: 'demo' };
+    this.erreur.set('');
+  }
+
   onLogin(): void {
     if (!this.credentials.identifiant || !this.credentials.motDePasse) {
       this.erreur.set('Veuillez remplir tous les champs.');
