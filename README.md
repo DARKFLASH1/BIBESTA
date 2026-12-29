@@ -1,30 +1,75 @@
-# 📚 BIBESTA - Système de Gestion de Bibliothèque
+# 📚 BIBESTA — Système de Gestion de Bibliothèque
 
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.5-green.svg)](https://spring.io/projects/spring-boot)
 [![Angular](https://img.shields.io/badge/Angular-22.1.7-red.svg)](https://angular.io/)
 [![Java](https://img.shields.io/badge/Java-17-orange.svg)](https://openjdk.java.net/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://www.docker.com/)
+[![Démo en ligne](https://img.shields.io/badge/🌐_Démo-bibesta.netlify.app-brightgreen)](https://bibesta.netlify.app)
+[![GitHub](https://img.shields.io/badge/Code-GitHub-black?logo=github)](https://github.com/DARKFLASH1/BIBESTA)
 
-Application complète de gestion de bibliothèque avec authentification JWT, rôles utilisateurs et suivi des emprunts.
+**Application full-stack de gestion de bibliothèque** : catalogue, exemplaires, emprunts,
+réservations, amendes, abonnements, notifications et statistiques, avec authentification
+JWT et contrôle des rôles (étudiant, enseignant, public, bibliothécaire).
+
+**[🌐 Voir la démo live](https://bibesta.netlify.app)** · **[🔌 API](https://bibesta-api.onrender.com/api)** · **[💻 Code source](https://github.com/DARKFLASH1/BIBESTA)**
+
+## 📸 Aperçu
+
+| Connexion | Catalogue des livres |
+|---|---|
+| ![Connexion](docs/captures/01-login.png) | ![Catalogue](docs/captures/02-catalogue.png) |
+| **Tableau de bord bibliothécaire** | **Gestion des emprunts** |
+| ![Tableau de bord](docs/captures/03-dashboard-admin.png) | ![Gestion des emprunts](docs/captures/04-emprunts-admin.png) |
+
+<p align="center">
+  <img src="docs/captures/05-login-mobile.png" alt="Connexion — version mobile" width="260" />
+</p>
 
 ## 🌐 Démo en ligne
 
 - **Application** : https://bibesta.netlify.app
 - **API** : https://bibesta-api.onrender.com/api
 - **Comptes de démonstration** (mot de passe `demo`) :
-  - `demo` — étudiant (lecture, réservations, emprunts)
-  - `admin` — bibliothécaire (gestion complète : livres, emprunts, amendes, rapports)
-- **Données fictives** : base H2 en mémoire, réinitialisée à chaque redéploiement.
+
+| Rôle | Identifiant | Mot de passe | Accès |
+|---|---|---|---|
+| Étudiant | `demo` | `demo` | Catalogue, réservations, emprunts, notifications |
+| Bibliothécaire | `admin` | `demo` | Gestion complète : livres, emprunts, amendes, abonnements, rapports |
+
+- **Données fictives** : base H2 en mémoire, réinitialisée à chaque redéploiement (18 livres, 5 utilisateurs, emprunts, amendes, notifications…).
 - **Limite du plan gratuit** : premier chargement lent (~40–60 s) après une période
   d'inactivité (le service Render s'endort). Recharger la page si besoin.
+- Sur la page de connexion, les boutons **Étudiant** et **Bibliothécaire** pré-remplissent le formulaire.
+
+## ✨ Points techniques à retenir
+
+- **Sécurité** : Spring Security stateless + JWT (JJWT), rôles et `@PreAuthorize`, mots de passe BCrypt.
+- **Anti brute-force** : rate limiting persisté par IP **et** par identifiant (fenêtre glissante, blocage temporaire, réponses à temps constant).
+- **API REST** : pagination serveur, validation Bean Validation, gestion centralisée des erreurs, DTOs typés.
+- **Règles métier** : quotas d'emprunts par rôle, amendes automatiques, file de réservation FIFO, tâches planifiées (retards, expirations, rappels, purge).
+- **Frontend Angular 22** : composants standalone, signals, guards + interceptors, JWT gardé **en mémoire** (pas de `localStorage`), design system SCSS avec tokens, accessibilité clavier.
+- **Qualité** : tests JUnit 5 / Mockito côté backend, Vitest côté frontend, ESLint + Prettier, CI GitHub Actions.
+- **DevOps** : Docker multi-stage, Docker Compose, images GHCR ; démo gratuite déployée sur **Render** (API Docker) + **Netlify** (frontend), profil `demo` sur H2 en mémoire.
 
 ## 🏗️ Architecture
 
+**En production (démo portfolio, gratuite) :**
+
+```
+Navigateur ──▶ Netlify (Angular 22 statique, HTTPS)
+                    │  appels API directs (CORS autorisé)
+                    ▼
+               Render (Spring Boot en Docker, profil demo)
+                    ▼
+               H2 en mémoire (données fictives rejouées au démarrage)
+```
+
+**En local / production classique :**
+
 ```
 ┌───────────────┐     ┌──────────────────┐     ┌─────────────┐
-│    Angular    │────▶│   Spring Boot    │────▶│    MySQL    │
+│ Angular/Nginx │────▶│   Spring Boot    │────▶│    MySQL    │
 │ (Port 4200)   │     │ (8081 local, /api)│     │ (Port 3306) │
-│   Frontend    │◀────│     Backend      │◀────│  Database   │
 └───────────────┘     └──────────────────┘     └─────────────┘
 ```
 
@@ -34,7 +79,7 @@ Application complète de gestion de bibliothèque avec authentification JWT, rô
 - Spring Boot 3.3.5 (version stable recommandée pour portfolio)
 - Spring Security + JWT (JJWT 0.11.5)
 - Spring Data JPA / Hibernate
-- MySQL 8.4 (H2 pour les tests)
+- MySQL 8.4 (H2 en mémoire pour les tests et le profil `demo`)
 - Maven
 - Java 17
 - Rate limiting sur le login (anti brute-force)
@@ -115,7 +160,7 @@ npm start -- --proxy-config proxy.conf.json
 
 L'application sera accessible sur http://localhost:4200
 
-## 👥 Identifiants de Test
+## 👥 Identifiants de Test (environnement local)
 
 > Compte présent dans la base de démonstration (volume Docker conservé) :
 >
