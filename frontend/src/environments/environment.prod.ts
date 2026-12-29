@@ -1,5 +1,6 @@
 export const environment = {
     production: true,
-    // URL relative : le frontend et l'API sont servis par le même domaine en prod
-    apiUrl: '/api'
+    // Appel direct à l'API Render (CORS autorisé pour https://bibesta.netlify.app).
+    // Évite le timeout 504 du proxy Netlify quand Render sort du cold start.
+    apiUrl: 'https://bibesta-api.onrender.com/api'
 };
