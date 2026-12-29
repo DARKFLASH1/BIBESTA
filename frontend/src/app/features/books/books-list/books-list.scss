@@ -139,6 +139,10 @@
   .books-page { padding: 1.5rem 1rem; }
   .form-grid { grid-template-columns: 1fr; }
   .filtres-actions { justify-content: stretch; }
+  .search-bar {
+    flex-wrap: wrap;
+    .search-input-wrapper { flex: 1 1 100%; }
+  }
 }
 
 @keyframes fadeIn {

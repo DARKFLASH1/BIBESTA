@@ -32,6 +32,7 @@ export interface StatistiqueResponse {
 
 export interface DashboardStats {
   totalLivres: number;
+  totalExemplaires: number;
   totalUtilisateurs: number;
   empruntsEnCours: number;
   amendesImpayees: number;
@@ -97,6 +98,7 @@ export class DashboardService {
   getStats(): Observable<DashboardStats> {
     return this.getDashboard().pipe(map(response => ({
       totalLivres: response.totalLivres || 0,
+      totalExemplaires: response.totalExemplaires || 0,
       totalUtilisateurs: (response.utilisateursEtudiants || 0) +
         (response.utilisateursEnseignants || 0) +
         (response.utilisateursPublic || 0) +

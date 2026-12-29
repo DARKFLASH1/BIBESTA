@@ -34,8 +34,10 @@ export class DashboardPage implements OnInit {
   // Computed pour les statistiques dérivées
   tauxDisponibilite = computed(() => {
     const s = this.stats();
-    if (!s || s.totalLivres === 0) return 0;
-    return Math.round((s.livresDisponibles / s.totalLivres) * 100);
+    // `livresDisponibles` contient le nombre d'exemplaires disponibles :
+    // on le rapporte au nombre total d'exemplaires (et non au nombre de titres).
+    if (!s || !s.totalExemplaires) return 0;
+    return Math.round((s.livresDisponibles / s.totalExemplaires) * 100);
   });
 
   ngOnInit(): void {
