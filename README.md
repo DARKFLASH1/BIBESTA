@@ -9,7 +9,7 @@ Application complète de gestion de bibliothèque avec authentification JWT, rô
 
 ## 🌐 Démo en ligne
 
-- **Application** : https://REMPLACER-PAR-URL-NETLIFY.netlify.app
+- **Application** : https://bibesta.netlify.app
 - **API** : https://bibesta-api.onrender.com/api
 - **Comptes de démonstration** (mot de passe `demo`) :
   - `demo` — étudiant (lecture, réservations, emprunts)
